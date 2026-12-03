@@ -1,0 +1,33 @@
+```gitignore
+# Операционная система
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# Среды разработки
+.idea/
+.vscode/
+*.swp
+*.swo
+
+
+# Локальное окружение
+.env
+.env.local
+*.local
+
+
+# Артефакты сборки (понадобятся с М07)
+dist/
+build/
+out/
+node_modules/
+__pycache__/
+*.pyc
+
+
+# Логи и временные файлы
+*.log
+tmp/
+```
