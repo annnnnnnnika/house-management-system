@@ -12,6 +12,7 @@ from hms.domain.access import Role
 from hms.domain.billing import PAYMENT_WAIT
 from hms.domain.errors import Forbidden, HiddenResource, InvalidInput
 from hms.domain.values import Period
+from hms.infrastructure.cache import SummaryCache, summary_key
 from hms.infrastructure.clock import SystemClock
 from hms.infrastructure.store import PgStore
 
@@ -72,8 +73,7 @@ FROM payment p JOIN charge c ON c.id=p.charge_id
 WHERE c.account_id=:parent AND (CAST(:period AS date) IS NULL OR c.period=:period)
 """
 REPORTS = """
-SELECT id,house_id,period,revision,version,status,previous_report_id,replacement_reason,
- (SELECT COALESCE(sum(amount_minor),0)::bigint FROM expense WHERE report_id=r.id) AS total_minor
+SELECT id,house_id,period,revision,version,status,previous_report_id,replacement_reason
 FROM report r WHERE house_id=:parent AND (:staff OR status='published')
 AND (CAST(:period AS date) IS NULL OR period=:period)
 """
@@ -117,7 +117,8 @@ def fetch_page(
 
 
 class Directory:
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, cache: SummaryCache | None = None) -> None:
+        self.cache = cache
         self.engine = engine
 
     def user(self, id: UUID) -> dict[str, Any]:
@@ -206,7 +207,7 @@ class Directory:
     ) -> dict[str, Any]:
         with self.snapshot() as conn:
             staff = require_publication_read(PgStore(conn), actor, house)
-            return fetch_page(
+            result = fetch_page(
                 conn,
                 page,
                 REPORTS,
@@ -217,6 +218,28 @@ class Directory:
                 period=as_date(period),
                 status=status,
             )
+
+            rows = result["items"]
+            keys = {
+                r["id"]: summary_key(house, r["period"], r["id"])
+                for r in rows
+                if r["status"] == "published"
+            }
+            totals = self.cache.totals(keys) if self.cache else {}
+            missing = [r["id"] for r in rows if r["id"] not in totals]
+            if missing:
+                query = text(
+                    "SELECT report_id,sum(amount_minor)::bigint FROM expense "
+                    "WHERE report_id=ANY(:ids) GROUP BY report_id"
+                )
+                totals.update({id: total for id, total in conn.execute(query, {"ids": missing})})
+                if self.cache:
+                    self.cache.store(
+                        {keys[id]: totals[id] for id in missing if id in keys and id in totals}
+                    )
+            for row in rows:
+                row["total_minor"] = totals.get(row["id"], 0)
+            return result
 
     def announcements(
         self, actor: Actor, page: Window, house: UUID, status: str | None

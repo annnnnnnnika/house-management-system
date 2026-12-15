@@ -1,6 +1,65 @@
 x-database-url: &database-url postgresql://hms:hms-local@database:5432/hms
 
 services:
+  broker:
+    image: rabbitmq:4-management-alpine
+    hostname: broker
+    environment:
+      RABBITMQ_DEFAULT_USER: hms
+      RABBITMQ_DEFAULT_PASS: hms-local
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      start_period: 25s
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  valkey:
+    image: valkey/valkey:8-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
+  relay:
+    image: hms-api:local
+    build: &server-build
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "hms.worker", "relay"]
+    restart: on-failure
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgresql://hms_relay:relay-local-only@database:5432/hms
+      AMQP_URL: &broker-url amqp://hms:hms-local@broker:5672/%2F
+    depends_on:
+      grants:
+        condition: service_completed_successfully
+      broker:
+        condition: service_started
+  worker:
+    image: hms-api:local
+    build: *server-build
+    command: ["python", "-m", "hms.worker", "consume"]
+    restart: on-failure
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgresql://hms_worker:worker-local-only@database:5432/hms
+      AMQP_URL: *broker-url
+      VALKEY_URL: &cache-url redis://valkey:6379/0
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      grants:
+        condition: service_completed_successfully
+      broker:
+        condition: service_started
   database:
     image: postgres:17-alpine
     environment:
@@ -62,7 +121,8 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       APP_ENV: development
-      APP_VERSION: "${APP_VERSION:-0.10.1}"
+      VALKEY_URL: *cache-url
+      APP_VERSION: "${APP_VERSION:-0.12.0}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "8000"
       DATABASE_URL: *runtime-url
@@ -76,3 +136,4 @@ services:
         condition: service_completed_successfully
 volumes:
   postgres-data:
+  rabbit-data:
