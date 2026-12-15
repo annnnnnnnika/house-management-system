@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import jwt
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
@@ -180,8 +181,9 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
     )
 
 
+@pytest.mark.parametrize("sweep_first", [False, True])
 def test_expiry_visible_before_sweep_and_committed_once(
-    client: TestClient, migrated_postgres: Engine
+    client: TestClient, migrated_postgres: Engine, sweep_first: bool
 ) -> None:
     resident = login(client, "resident")
     started = client.post(
@@ -189,6 +191,15 @@ def test_expiry_visible_before_sweep_and_committed_once(
     )
     url = started.headers["Location"]
     history = f"/v1/accounts/{DEMO.account}/payments"
+
+    def check_pending(expected: bool) -> None:
+        detail = client.get(f"/v1/charges/{DEMO.charge}", headers=resident).json()
+        items = client.get(f"/v1/accounts/{DEMO.account}/charges", headers=resident).json()["items"]
+        assert detail["status"] == "published"
+        assert detail["has_pending_payment"] is expected
+        assert [x["has_pending_payment"] for x in items] == [expected, False]
+
+    check_pending(True)
     with migrated_postgres.begin() as conn:
         conn.execute(
             text("UPDATE payment SET created_at=now()-interval '16 minutes' WHERE status='pending'")
@@ -197,7 +208,11 @@ def test_expiry_visible_before_sweep_and_committed_once(
     assert client.get(history + "?status=pending", headers=resident).json()["items"] == []
     failed = client.get(history + "?status=failed", headers=resident).json()["items"]
     assert failed == [client.get(url, headers=resident).json()]
-    assert expire_batch(migrated_postgres, SystemClock()) == 1
+    check_pending(False)
+    if sweep_first:
+        assert expire_batch(migrated_postgres, SystemClock()) == 1
+    response = client.post(url + "/simulate", headers=resident, json={"outcome": "succeeded"})
+    assert response.status_code == 409
     assert expire_batch(migrated_postgres, SystemClock()) == 0
     with migrated_postgres.connect() as conn:
         assert (

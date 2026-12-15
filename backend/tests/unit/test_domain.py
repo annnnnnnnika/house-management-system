@@ -263,7 +263,9 @@ def test_decline_and_expiry_keep_balance_and_allow_new_attempt(building: Buildin
     second = billing.start_payment(b.resident, charge.id, "second")
     b.clock.current += timedelta(minutes=15) - timedelta(microseconds=1)
     assert billing.payment_detail(b.resident, second.id).status is PaymentStatus.PENDING
+    assert billing.charge_state(b.resident, charge.id)[1]
     b.clock.current += timedelta(microseconds=1)
+    assert not billing.charge_state(b.resident, charge.id)[1]
     assert billing.payment_detail(b.resident, second.id).reason == "expired"
     assert billing.history(b.resident, b.account, status=PaymentStatus.PENDING) == ()
     assert len(billing.history(b.resident, b.account, status=PaymentStatus.FAILED)) == 2
@@ -281,9 +283,13 @@ def test_expiring_before_resolution_persists_failed_result(building: Building) -
     attempt = b.services.billing.start_payment(b.resident, charge.id, "start")
     b.clock.current += timedelta(minutes=15)
 
-    result = b.services.billing.simulate(b.resident, attempt.id, PaymentOutcome.SUCCEEDED)
-
+    billing = b.services.billing
+    for _ in range(2):
+        with pytest.raises(Conflict, match="payment_outcome_conflict"):
+            billing.simulate(b.resident, attempt.id, PaymentOutcome.SUCCEEDED)
+    result = billing.simulate(b.resident, attempt.id, PaymentOutcome.FAILED)
     assert result.reason == "expired"
+    assert [event.kind for event in b.uow.state.events] == ["PaymentFailed"]
     assert b.services.billing.charge_detail(b.resident, charge.id).status is ChargeStatus.PUBLISHED
     assert b.services.billing.expire_payment(attempt.id) == result
 

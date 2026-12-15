@@ -32,8 +32,8 @@ def get_charge(work: Work, id: UUID, *, lock: bool = False) -> Charge:
     return charge
 
 
-def get_attempt(work: Work, id: UUID) -> Payment:
-    attempt = work.billing.payment(id)
+def get_attempt(work: Work, id: UUID, *, lock: bool = False) -> Payment:
+    attempt = work.billing.payment(id, lock=lock)
     if attempt is None:
         raise HiddenResource("payment_not_found")
     return attempt
@@ -108,13 +108,17 @@ class BillingService:
         return published
 
     def charge_detail(self, actor: Actor, id: UUID) -> Charge:
+        return self.charge_state(actor, id)[0]
+
+    def charge_state(self, actor: Actor, id: UUID) -> tuple[Charge, bool]:
         with self.uow.transaction(snapshot=True) as work:
             charge = get_charge(work, id)
             account = load_account(work.access, charge.account_id)
             specialist = require_billing_read(work.access, actor, account)
             if charge.status is ChargeStatus.DRAFT and not specialist:
                 raise HiddenResource("charge_not_found")
-        return charge
+            pending = work.billing.pending_payment(id)
+            return charge, pending is not None and pending.expire(self.clock.now()) is pending
 
     def list_charges(
         self,
@@ -153,10 +157,7 @@ class BillingService:
             prior = replay(work.journal, actor, operation, key, charge_id, now, Payment)
             if prior is not None:
                 return PaymentView.from_attempt(prior)
-            pending = next(
-                (p for p in work.billing.payments(charge_id) if p.status is PaymentStatus.PENDING),
-                None,
-            )
+            pending = work.billing.pending_payment(charge_id, lock=True)
             if pending is not None:
                 expired = pending.expire(now)
                 if expired is pending:
@@ -180,6 +181,9 @@ class BillingService:
             result = expired if expired is not attempt else attempt.finish(outcome, now)
             if result is not attempt:
                 self._persist_resolution(work, charge, result)
+        # Commit expiration and its event before reporting a conflicting outcome.
+        if expired is not attempt:
+            result.finish(outcome, now)
         return PaymentView.from_attempt(result)
 
     def expire_payment(self, id: UUID) -> PaymentView:
@@ -227,7 +231,7 @@ class BillingService:
     def _lock_attempt(work: Work, id: UUID) -> tuple[Charge, Payment]:
         first_read = get_attempt(work, id)
         charge = get_charge(work, first_read.charge_id, lock=True)
-        return charge, get_attempt(work, id)
+        return charge, get_attempt(work, id, lock=True)
 
     def _persist_resolution(self, work: Work, charge: Charge, payment: Payment) -> Charge:
         updated = charge.record_payment(payment)

@@ -607,6 +607,7 @@ paths:
                   status: draft
                   total_minor: 160050
                   balance_minor: 160050
+                  has_pending_payment: false
                   version: 1
                 next_cursor: null
         '401':
@@ -689,6 +690,7 @@ paths:
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
+                has_pending_payment: false
                 version: 1
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
@@ -757,6 +759,7 @@ paths:
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
+                has_pending_payment: false
                 version: 1
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
@@ -808,6 +811,7 @@ paths:
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
+                has_pending_payment: false
                 version: 1
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
@@ -884,6 +888,7 @@ paths:
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
+                has_pending_payment: false
                 version: 1
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
@@ -2332,6 +2337,9 @@ components:
           type: integer
           example: 160050
           minimum: 0
+        has_pending_payment:
+          type: boolean
+          example: false
         balance_minor:
           type: integer
           example: 160050
@@ -2347,6 +2355,7 @@ components:
       - status
       - total_minor
       - balance_minor
+      - has_pending_payment
       - version
     ChargeLine:
       type: object
@@ -2400,6 +2409,9 @@ components:
           type: integer
           example: 160050
           minimum: 0
+        has_pending_payment:
+          type: boolean
+          example: false
         balance_minor:
           type: integer
           example: 160050
@@ -2419,6 +2431,7 @@ components:
       - status
       - total_minor
       - balance_minor
+      - has_pending_payment
       - version
       - lines
     Payment:

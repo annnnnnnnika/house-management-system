@@ -231,9 +231,9 @@ def create_charge(
 
 @router.get("/charges/{id}")
 def charge_detail(id: UUID, response: Response, actor: Principal, rt: Runtime) -> Payload:
-    charge = rt.services.billing.charge_detail(actor, id)
+    charge, pending = rt.services.billing.charge_state(actor, id)
     etag(response, charge.version)
-    view = charge_view(charge)
+    view = charge_view(charge, has_pending_payment=pending)
     if charge.status is ChargeStatus.PAID:
         view["successful_payment_id"] = rt.directory.successful_payment(id)
     return view

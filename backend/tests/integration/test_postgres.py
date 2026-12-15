@@ -165,3 +165,37 @@ def test_snapshot_survives_concurrent_draft_edit(migrated_postgres: Engine, kind
     assert read() == (1, 1000)
     assert fired
     assert read() == (2, 2000)
+
+
+def test_expiry_racing_confirmation_records_one_failure(migrated_postgres: Engine) -> None:
+    engine = migrated_postgres
+    seed_demo(engine, PASSWORD)
+    billing = compose_services(PgUnitOfWork(engine), ArgonPasswords(), demo_enabled=True).billing
+    actor = Actor(DEMO.resident)
+    attempt = billing.start_payment(actor, DEMO.charge, "race")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE payment SET created_at=now()-interval '15 minutes' WHERE id=:id"),
+            {"id": attempt.id},
+        )
+    barrier = Barrier(2, timeout=5)
+
+    def expire() -> None:
+        barrier.wait()
+        assert billing.expire_payment(attempt.id).reason == "expired"
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        worker = pool.submit(expire)
+        barrier.wait()
+        with pytest.raises(Conflict, match="payment_outcome_conflict"):
+            billing.simulate(actor, attempt.id, PaymentOutcome.SUCCEEDED)
+        worker.result()
+
+    charge, pending = billing.charge_state(actor, DEMO.charge)
+    assert not pending and charge.balance_minor == 160050
+    with engine.connect() as conn:
+        events = conn.scalars(
+            text("SELECT event_type FROM outbox WHERE aggregate_id=:id"), {"id": DEMO.charge}
+        )
+        assert list(events) == ["PaymentFailed"]
+    assert billing.start_payment(actor, DEMO.charge, "retry").id != attempt.id

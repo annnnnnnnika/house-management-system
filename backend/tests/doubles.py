@@ -10,7 +10,7 @@ from uuid import UUID
 
 from hms.application.ports import Audit, Event, Receipt, Work
 from hms.domain.access import Account, Invitation, Membership, Role, StaffGrant, User
-from hms.domain.billing import Charge, Payment
+from hms.domain.billing import Charge, Payment, PaymentStatus
 from hms.domain.publications import Announcement, Report
 from hms.domain.values import Period
 
@@ -137,11 +137,18 @@ class MemoryStore:
     def save_charge(self, charge: Charge) -> None:
         self.charges_by_id[charge.id] = charge
 
-    def payment(self, id: UUID) -> Payment | None:
+    def payment(self, id: UUID, *, lock: bool = False) -> Payment | None:
         return self.payments_by_id.get(id)
 
-    def payments(self, charge_id: UUID) -> tuple[Payment, ...]:
-        return tuple(p for p in self.payments_by_id.values() if p.charge_id == charge_id)
+    def pending_payment(self, charge_id: UUID, *, lock: bool = False) -> Payment | None:
+        return next(
+            (
+                p
+                for p in self.payments_by_id.values()
+                if p.charge_id == charge_id and p.status is PaymentStatus.PENDING
+            ),
+            None,
+        )
 
     def account_payments(self, account_id: UUID, period: Period | None) -> tuple[Payment, ...]:
         ids = {c.id for c in self.charges(account_id) if period is None or c.period == period}
