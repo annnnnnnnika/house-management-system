@@ -3,16 +3,16 @@
 import logging
 from time import sleep
 
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
+
 from hms.application.billing import BillingService
 from hms.application.ports import Clock
 from hms.config import Settings
 from hms.domain.billing import PAYMENT_WAIT
 from hms.infrastructure.clock import SystemClock
 from hms.infrastructure.database import PgUnitOfWork, StorageUnavailable, build_engine
-from sqlalchemy import text
-from sqlalchemy.engine import Engine
-from sqlalchemy.exc import SQLAlchemyError
-
 from hms.progress import pulse
 
 DUE = """
