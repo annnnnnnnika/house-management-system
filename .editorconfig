@@ -1,6 +1,4 @@
-```ini
 root = true
-
 
 [*]
 charset = utf-8
@@ -10,15 +8,11 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-
 [*.{md,markdown}]
 indent_size = 2
-
 
 [*.{yml,yaml,json}]
 indent_size = 2
 
-
 [Makefile]
 indent_style = tab
-```

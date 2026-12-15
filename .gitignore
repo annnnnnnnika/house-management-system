@@ -1,9 +1,7 @@
-```gitignore
 # Операционная система
 .DS_Store
 Thumbs.db
 desktop.ini
-
 
 # Среды разработки
 .idea/
@@ -11,14 +9,12 @@ desktop.ini
 *.swp
 *.swo
 
-
 # Локальное окружение
 .env
 .env.local
 *.local
 
-
-# Артефакты сборки (понадобятся с М07)
+# Артефакты сборки
 dist/
 build/
 out/
@@ -26,8 +22,6 @@ node_modules/
 __pycache__/
 *.pyc
 
-
 # Логи и временные файлы
 *.log
 tmp/
-```
