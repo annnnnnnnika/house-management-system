@@ -15,8 +15,8 @@
 | М04 | docs/domain-model | М03 | 0.4.0 | Слито | [#4](https://github.com/annnnnnnnika/house-management-system/pull/4) |
 | М05 | docs/architecture | М04 | 0.5.0 | Слито | [#5](https://github.com/annnnnnnnika/house-management-system/pull/5) |
 | М06 | docs/system-model | М05 | 0.6.0 | Слито | [#6](https://github.com/annnnnnnnika/house-management-system/pull/6) |
-| М07 | feature/service-foundation | М06 | 0.7.0 | На проверке | — |
-| М08 | feature/domain-services | М07 | 0.8.0 | Запланировано | — |
+| М07 | feature/service-foundation | М06 | 0.7.0 | Слито | [#8](https://github.com/annnnnnnnika/house-management-system/pull/8) |
+| М08 | feature/domain-services | М07 | 0.8.0 | На проверке | — |
 | М09 | feature/persistence | М08 | 0.9.0 | Запланировано | — |
 | М10 | feature/api | М09 | 0.10.0 | Запланировано | — |
 | М11 | chore/quality-gates | М10 | 0.11.0 | Запланировано | — |

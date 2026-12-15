@@ -18,7 +18,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       APP_ENV: development
-      APP_VERSION: "${APP_VERSION:-0.7.0}"
+      APP_VERSION: "${APP_VERSION:-0.8.0}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "8000"
       DATABASE_URL: postgresql://hms:hms-local@database:5432/hms

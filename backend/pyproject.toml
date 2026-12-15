@@ -1,6 +1,6 @@
 [project]
 name = "hms"
-version = "0.7.0"
+version = "0.8.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "fastapi>=0.116,<1",

@@ -6,13 +6,13 @@
 
 | Требование | Приоритет | Источник | Критерии | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|---|---|
-| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
-| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
-| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
-| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
-| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
-| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
-| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
+| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | [publications](../backend/src/hms/application/publications.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | [publications](../backend/src/hms/application/publications.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
 
 ## Требования к качеству
 
@@ -44,7 +44,7 @@
 
 ## Критерии без проверок
 
-28 функциональных критериев и 6 атрибутов качества ожидают реализации. BR-01 и BR-02 ожидают контрольного замера. Проверка связей документов не засчитывается как проверка поведения приложения.
+Прикладные правила FR-01–07 проверяются без HTTP и постоянной БД. Проверки полного сценария и атрибутов качества ожидают реализации адаптеров и интерфейса. BR-01 и BR-02 ожидают контрольного замера. Проверка связей документов не засчитывается как проверка поведения приложения.
 
 ## Обратная сверка
 
