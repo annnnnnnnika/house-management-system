@@ -74,7 +74,7 @@ FR-01–07 доступны через [маршруты FastAPI](../backend/src
 | FR-03.4 | `tests/unit/test_domain.py::test_only_current_report_is_visible_and_competing_revision_is_rejected` |
 | FR-04.1 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_http_api.py::test_charge_summary_and_detail_match_resident_requirements` |
 | FR-04.2 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http` |
-| FR-04.3 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_postgres.py::test_parallel_payments_serialize_across_postgres_connections` |
+| FR-04.3 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_postgres.py::test_parallel_payments_serialize_across_postgres_connections`, `tests/integration/test_postgres.py::test_expiry_racing_confirmation_records_one_failure` |
 | FR-04.4 | `tests/unit/test_domain.py::test_decline_and_expiry_keep_balance_and_allow_new_attempt`, `tests/integration/test_http_api.py::test_expiry_visible_before_sweep_and_committed_once` |
 
 ## Обратная сверка

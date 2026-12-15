@@ -192,12 +192,14 @@ class PgStore:
             row.version,
         )
 
-    def payment(self, id: UUID) -> Payment | None:
-        row = self._one(sql.PAYMENT, id=id)
+    def payment(self, id: UUID, *, lock: bool = False) -> Payment | None:
+        row = self._one(sql.PAYMENT_LOCK if lock else sql.PAYMENT, id=id)
         return self._payment(row) if row else None
 
-    def payments(self, charge_id: UUID) -> tuple[Payment, ...]:
-        return tuple(self._payment(row) for row in self._rows(sql.PAYMENTS, charge_id=charge_id))
+    def pending_payment(self, charge_id: UUID, *, lock: bool = False) -> Payment | None:
+        query = sql.PENDING_PAYMENT_LOCK if lock else sql.PENDING_PAYMENT
+        row = self._one(query, charge_id=charge_id)
+        return self._payment(row) if row else None
 
     def account_payments(self, account_id: UUID, period: Period | None) -> tuple[Payment, ...]:
         period_date = date(period.year, period.month, 1) if period else None

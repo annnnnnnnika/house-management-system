@@ -58,7 +58,9 @@ AND g.revoked_at IS NULL AND a.closed_at IS NULL
 
 CHARGES = """
 SELECT id,account_id,period,status,total_minor,version,
-       CASE WHEN status='paid' THEN 0 ELSE total_minor END AS balance_minor
+       CASE WHEN status='paid' THEN 0 ELSE total_minor END AS balance_minor,
+       EXISTS (SELECT 1 FROM payment p WHERE p.charge_id=charge.id
+               AND p.status='pending' AND p.created_at>:cutoff) AS has_pending_payment
 FROM charge WHERE account_id=:parent AND (:staff OR status <> 'draft')
 AND (CAST(:period AS date) IS NULL OR period=:period)
 """
@@ -175,6 +177,7 @@ class Directory:
                 ("period", "id"),
                 descending=True,
                 parent=account,
+                cutoff=SystemClock().now() - PAYMENT_WAIT,
                 staff=staff,
                 period=as_date(period),
                 status=status,

@@ -115,7 +115,9 @@ def expenses(body: ReportPatch) -> tuple[Expense, ...]:
     )
 
 
-def charge_view(charge: Charge, *, detail: bool = True) -> dict[str, Any]:
+def charge_view(
+    charge: Charge, *, detail: bool = True, has_pending_payment: bool = False
+) -> dict[str, Any]:
     view: dict[str, Any] = {
         "id": charge.id,
         "account_id": charge.account_id,
@@ -123,6 +125,7 @@ def charge_view(charge: Charge, *, detail: bool = True) -> dict[str, Any]:
         "status": charge.status,
         "total_minor": charge.total_minor,
         "balance_minor": charge.balance_minor,
+        "has_pending_payment": has_pending_payment,
         "version": charge.version,
     }
     if detail:

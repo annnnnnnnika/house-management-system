@@ -47,7 +47,9 @@ INSERT INTO charge_line(id,charge_id,name,normalized_name,position,amount_minor)
 VALUES (:id,:charge_id,:name,:normalized,:position,:amount)
 """
 PAYMENT = "SELECT * FROM payment WHERE id = :id"
-PAYMENTS = "SELECT * FROM payment WHERE charge_id = :charge_id ORDER BY created_at DESC,id DESC"
+PAYMENT_LOCK = PAYMENT + " FOR UPDATE"
+PENDING_PAYMENT = "SELECT * FROM payment WHERE charge_id = :charge_id AND status='pending'"
+PENDING_PAYMENT_LOCK = PENDING_PAYMENT + " FOR UPDATE"
 PAYMENT_SAVE = """
 INSERT INTO payment(id,charge_id,actor_id,amount_minor,created_at,status,reason,resolved_at,version)
 VALUES (:id,:charge_id,:actor_id,:amount,:created_at,:status,:reason,:resolved_at,:version)
