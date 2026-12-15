@@ -1,0 +1,31 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hms
+      POSTGRES_USER: hms
+      POSTGRES_PASSWORD: hms-local
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hms", "-d", "hms"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      APP_ENV: development
+      APP_VERSION: "${APP_VERSION:-0.7.0}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      PORT: "8000"
+      DATABASE_URL: postgresql://hms:hms-local@database:5432/hms
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+volumes:
+  postgres-data:

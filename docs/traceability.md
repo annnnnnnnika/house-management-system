@@ -22,7 +22,7 @@
 | NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
 | NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
 | NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
-| NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | — | — | Ожидается |
+| NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | [CI](../.github/workflows/ci.yml) и [сервер](service.md) | Ruff, mypy, pytest и сборка Compose | Порог длительности подлежит замеру |
 | NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
 ## Проектирование ресурсов
