@@ -19,10 +19,7 @@ token=$(curl --fail --silent --show-error "$base/v1/auth/token" \
   --data '{"email":"resident@hms.example","password":"disposable-contract-test"}' |
   python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
 test -n "$token"
-staff_paths='^/v1/(accounts/\{id\}/memberships|houses/\{id\}/accounts) -H "Authorization:Bearer $token" --mode positive \
-  --phases examples,fuzzing \
-  --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance \
-  --max-examples 3 --generation-database none
+staff_paths='^/v1/(accounts/\{id\}/memberships|houses/\{id\}/accounts)$'
 
 uv run --project backend --locked schemathesis run openapi.yaml --url "$base" \
   --exclude-path-regex "$staff_paths" --include-method GET -H "Authorization:Bearer $token" --mode positive \
@@ -36,6 +33,6 @@ staff_token=$(curl --fail --silent --show-error "$base/v1/auth/token" \
   python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
 test -n "$staff_token"
 uv run --project backend --locked schemathesis run openapi.yaml --url "$base" \
-  --include-path-regex "$staff_paths" --include-method GET \
+  --include-path-regex "$staff_paths" \
   -H "Authorization:Bearer $staff_token" --mode positive --phases examples \
   --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance
