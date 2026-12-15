@@ -19,7 +19,7 @@
 | М08 | feature/domain-services | М07 | 0.8.0 | Слито | [#9](https://github.com/annnnnnnnika/house-management-system/pull/9) |
 | М09 | feature/persistence | М08 | 0.9.0 | Слито | [#11](https://github.com/annnnnnnnika/house-management-system/pull/11) |
 | М10 | feature/api | М09 | 0.10.0 | Слито | [#12](https://github.com/annnnnnnnika/house-management-system/pull/12) |
-| М11 | chore/quality-gates | М10 | 0.11.0 | На проверке | [#15](https://github.com/annnnnnnnika/house-management-system/pull/15) |
+| М11 | chore/quality-gates | М10 | 0.11.0 | Слито | [#15](https://github.com/annnnnnnnika/house-management-system/pull/15) |
 | М12 | feature/event-delivery | М11 | 0.12.0 | Запланировано | — |
 | М13 | chore/image-delivery | М12 | 0.13.0 | Запланировано | — |
 | М15 | feature/web-portal | М13 | 0.15.0 | Запланировано | — |
@@ -73,8 +73,7 @@
 убил 124 из 124 мутаций. Случайный, повторный и параллельный прогоны прошли.
 
 **Приёмка.** NFR-01 выполнен на обоих объёмах. Серверный CI с Compose уложился
-в бюджет NFR-05. Для завершения нужны обязательный статус `HMS quality` в
-защите `main`, подтверждение блокировки слияния и независимое ревью PR.
+в бюджет NFR-05. Результат в `main` подтверждён коммитом [`6ecd221`](https://github.com/annnnnnnnika/house-management-system/commit/6ecd221887230c1b9e7b5848dd38d875d103b316).
 
 ## М12 · События и устойчивость
 
