@@ -12,8 +12,8 @@
 |---|---|---|---|---|---|
 | М01 | chore/repo-setup | — | 0.1.0 | Слито | [#1](https://github.com/annnnnnnnika/house-management-system/pull/1) |
 | М03 | docs/requirements | М01 | 0.3.0 | Слито | [#3](https://github.com/annnnnnnnika/house-management-system/pull/3) |
-| М04 | docs/domain-model | М03 | 0.4.0 | На проверке | — |
-| М05 | docs/architecture | М04 | 0.5.0 | Запланировано | — |
+| М04 | docs/domain-model | М03 | 0.4.0 | Слито | [#4](https://github.com/annnnnnnnika/house-management-system/pull/4) |
+| М05 | docs/architecture | М04 | 0.5.0 | На проверке | — |
 | М06 | docs/system-model | М05 | 0.6.0 | Запланировано | — |
 | М07 | feature/service-foundation | М06 | 0.7.0 | Запланировано | — |
 | М08 | feature/domain-services | М07 | 0.8.0 | Запланировано | — |
