@@ -6,24 +6,24 @@
 
 | Требование | Приоритет | Источник | Критерии | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|---|---|
-| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | — | — | — | Ожидается |
-| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | — | — | — | Ожидается |
-| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | — | — | — | Ожидается |
-| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | — | — | — | Ожидается |
-| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | — | — | — | Ожидается |
-| FR-06 | Should | S-02 | FR-06.1–4 | — | — | — | Ожидается |
-| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | — | — | — | Ожидается |
+| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
+| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
+| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
+| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
+| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
+| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
+| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
 
 ## Требования к качеству
 
 | Требование | Источник | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|
-| NFR-01 | S-05, BR-01 | — | — | — | Ожидается |
-| NFR-02 | S-05, S-01 | — | — | — | Ожидается |
-| NFR-03 | S-01, S-04 | — | — | — | Ожидается |
-| NFR-04 | S-03, S-05 | — | — | — | Ожидается |
-| NFR-05 | S-06 | — | — | — | Ожидается |
-| NFR-06 | S-01, BR-01 | — | — | — | Ожидается |
+| NFR-01 | S-05, BR-01 | [ADR 0002](adr/0002-backend-language.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
+| NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
+| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
+| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
+| NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | — | — | Ожидается |
+| NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
 ## Уточнения модели
 
