@@ -65,7 +65,7 @@ def relay_one(
             if quarantine is None:
                 raise
             quarantine(row["id"])
-        conn.execute(text("UPDATE outbox SET delivered_at=now() WHERE id=:id"), {"id": event.id})
+        conn.execute(text("UPDATE outbox SET delivered_at=now() WHERE id=:id"), {"id": row["id"]})
     return True
 
 
@@ -88,7 +88,7 @@ class Mailpit:
         msg["To"] = address
         msg["Message-ID"] = f"<{event.id}.{user}@hms.example>"
         msg["Subject"] = SUBJECTS[event.event_type]
-        msg.set_content("���஡���� ����㯭� � ��筮� ������� HMS.")
+        msg.set_content("???????? ?????? ? ???? ??????? HMS.")
         with SMTP(self.host, self.port, timeout=3) as smtp:
             smtp.send_message(msg)
 
