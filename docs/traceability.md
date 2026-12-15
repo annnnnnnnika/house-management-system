@@ -25,6 +25,18 @@
 | NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | — | — | Ожидается |
 | NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
+## Проектирование ресурсов
+
+| История | Схема и операции |
+|---|---|
+| FR-01, FR-07 | [Активация](architecture/sequence/activation.md), auth, invitations и memberships |
+| FR-02, FR-05 | [Модель начислений](architecture/data/billing.md), charges и history |
+| FR-03 | [Публикация](architecture/sequence/publication.md) и [чтение](architecture/sequence/report-read.md), reports и revisions |
+| FR-04 | [Попытка оплаты](architecture/sequence/payment.md), payments и simulate |
+| FR-06 | [Модель публикаций](architecture/data/publications.md), announcements и archive |
+
+См. [каталог операций](api/resources.md) для связи по каждому FR. Колонки кода и результата заполняются после реализации.
+
 ## Уточнения модели
 
 - FR-03.4 и FR-04.4 уточнены после [моделирования событий](domain/event-storming.md). Ревизия проверяет актуальность предшественника. Истечение попытки фиксируется как отказ с причиной.
