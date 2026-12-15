@@ -20,8 +20,8 @@
 |---|---|---|---|---|---|
 | NFR-01 | S-05, BR-01 | [ADR 0002](adr/0002-backend-language.md), [ADR 0005](adr/0005-cache-published-reports.md) | [k6](../backend/tests/load/smoke.js) | [Метрики](testing/metrics.md#нагрузка-nfr-01) | См. результаты базового и увеличенного объёмов |
 | NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | [Сеансы](../backend/src/hms/api/auth.py) | [HTTP](../backend/tests/integration/test_http_api.py) | Проверены срок, вид токена и отзыв refresh |
-| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | [Права](../backend/src/hms/application/security.py) | [HTTP](../backend/tests/integration/test_http_api.py) | Проверены чужой счёт и отзыв доступа. Кеширование впереди. |
-| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | [ADR 0006](adr/0006-data-access.md) | [Хранилище](../backend/tests/integration/test_postgres.py) | Проверено для PostgreSQL. Доставка RabbitMQ впереди. |
+| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | [Права](../backend/src/hms/application/security.py) | [HTTP](../backend/tests/integration/test_http_api.py) | Проверены чужой счёт и отзыв доступа. Перед чтением Valkey проверяются права и активная ревизия. |
+| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | [ADR 0006](adr/0006-data-access.md) | [Хранилище](../backend/tests/integration/test_postgres.py) | [Доставка](../backend/tests/integration/test_pg_delivery.py) и [проверки Compose](../scripts/check-delivery.py). |
 | NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | [CI](../.github/workflows/ci.yml) и [сервер](service.md) | Ruff, mypy, pytest и сборка Compose | [Серверный замер](testing/metrics.md#время-обратной-связи-nfr-05). Веб-набор будет добавлен при поставке кабинета. |
 | NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
@@ -43,7 +43,7 @@ FR-01–07 доступны через [маршруты FastAPI](../backend/src
 
 ## Постоянное хранилище
 
-Для FR-02 и FR-04 подключены [репозитории PostgreSQL](../backend/src/hms/infrastructure/store.py). [Интеграционные тесты](../backend/tests/integration/test_postgres.py) проверяют миграции, повтор seed и гонку оплаты. NFR-04 проверен на уровне PostgreSQL и пересоздания пула. Доставка RabbitMQ остаётся отдельной проверкой.
+Для FR-02 и FR-04 подключены [репозитории PostgreSQL](../backend/src/hms/infrastructure/store.py). [Интеграционные тесты](../backend/tests/integration/test_postgres.py) проверяют миграции, повтор seed и гонку оплаты. NFR-04 проверен на уровне PostgreSQL и пересоздания пула. В Compose проверяются остановка брокера, накопление событий, доставка после восстановления и сохранение остатка после рестарта БД.
 
 ## Уточнения модели
 
