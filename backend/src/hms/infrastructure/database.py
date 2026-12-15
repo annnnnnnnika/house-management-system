@@ -68,9 +68,13 @@ class PgUnitOfWork:
         self.engine = engine
 
     @contextmanager
-    def transaction(self) -> Iterator[Work]:
+    def transaction(self, *, snapshot: bool = False) -> Iterator[Work]:
         try:
             with self.engine.begin() as connection:
+                if snapshot:
+                    connection.exec_driver_sql(
+                        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                    )
                 yield PgStore(connection)
         except PoolTimeout:
             raise StorageUnavailable("database_unavailable") from None
@@ -92,6 +96,8 @@ class BoundUnitOfWork:
         self.connection = connection
 
     @contextmanager
-    def transaction(self) -> Iterator[Work]:
+    def transaction(self, *, snapshot: bool = False) -> Iterator[Work]:
+        if snapshot:
+            raise RuntimeError("Snapshot requires an independent transaction")
         with self.connection.begin_nested():
             yield PgStore(self.connection)

@@ -5,6 +5,7 @@ sequenceDiagram
   participant W as Web
   participant A as API
   participant D as PostgreSQL
+  participant E as Expiry
   W->>A: POST /charges/{id}/payments с ключом
   A->>D: Проверить права на счёт
   alt FR-02.4 Родительский ресурс скрыт
@@ -30,6 +31,10 @@ sequenceDiagram
       A->>D: Записать failed и outbox, остаток сохранить
       A-->>W: Результат отказа или 409 при конфликтующем исходе
     end
+  end
+  opt Ожидание истекло
+    E->>D: Заблокировать Charge и перечитать попытку
+    E->>D: Для pending сохранить failed, expired и событие одной транзакцией
   end
   opt FR-04.3 Ответ потерян
     W->>A: GET /payments/{id} или история счёта

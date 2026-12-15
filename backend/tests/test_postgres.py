@@ -3,14 +3,14 @@ from threading import Barrier
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
 from hms.api.dependencies import compose_services
 from hms.application.ports import Actor
 from hms.domain.access import User
-from hms.domain.billing import PaymentOutcome
+from hms.domain.billing import ChargeLine, PaymentOutcome
 from hms.domain.errors import Conflict
 from hms.domain.publications import Expense
 from hms.domain.values import Money, Period
@@ -55,7 +55,9 @@ def test_seed_preserves_existing_data_and_round_trips(migrated_postgres: Engine)
     revised = services.publications.revise_report(
         representative, draft.id, (expense,), draft.version
     )
-    active = services.publications.publish_report(representative, revised.id, "activate")
+    active = services.publications.publish_report(
+        representative, revised.id, "activate", revised.version
+    )
     assert services.publications.list_reports(resident, DEMO.house, Period(2025, 2)) == (active,)
     invite = services.access.issue_invitation(representative, DEMO.account, "new@hms.example")
     user_id = services.access.register("new@hms.example", PASSWORD)
@@ -118,3 +120,48 @@ def test_constraints_and_rollback_protect_the_stored_state(migrated_postgres: En
     with pytest.raises(Conflict, match="database_conflict"):
         with uow.transaction() as work:
             work.access.save_user(User(identifier, "resident@hms.example", password_hash))
+
+
+@pytest.mark.parametrize("kind", ["charge", "report"])
+def test_snapshot_survives_concurrent_draft_edit(migrated_postgres: Engine, kind: str) -> None:
+    engine = migrated_postgres
+    seed_demo(engine, PASSWORD)
+    services = compose_services(PgUnitOfWork(engine), ArgonPasswords())
+    billing, publications = services.billing, services.publications
+    specialist, rep = Actor(DEMO.specialist), Actor(DEMO.representative)
+    period = Period(2025, 3)
+    charge = billing.create_charge(
+        specialist, DEMO.account, period, (ChargeLine(uuid4(), "Свет", Money(1000)),)
+    )
+    report = publications.create_report(
+        rep, DEMO.house, period, (Expense(uuid4(), "Свет", "", Money(1000)),)
+    )
+    table = "charge_line" if kind == "charge" else "expense"
+    fired = False
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def edit(conn: object, cursor: object, statement: str, *args: object) -> None:
+        nonlocal fired
+        if fired or not statement.startswith(f"SELECT * FROM {table} "):
+            return
+        fired = True
+        if kind == "charge":
+            billing.revise_charge(
+                specialist, charge.id, (ChargeLine(uuid4(), "Свет", Money(2000)),), 1
+            )
+        else:
+            publications.revise_report(
+                rep, report.id, (Expense(uuid4(), "Свет", "", Money(2000)),), 1
+            )
+
+    def read() -> tuple[int, int]:
+        record = (
+            billing.charge_detail(specialist, charge.id)
+            if kind == "charge"
+            else publications.report_detail(rep, report.id)
+        )
+        return record.version, record.total_minor
+
+    assert read() == (1, 1000)
+    assert fired
+    assert read() == (2, 2000)

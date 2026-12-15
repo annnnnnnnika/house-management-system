@@ -152,34 +152,33 @@ def report_view(report: Report, *, detail: bool = True) -> dict[str, Any]:
     return view
 
 
-def page(
-    rows: list[dict[str, Any]],
-    spec: Pagination,
-    request: Request,
-    actor_id: UUID,
-    secret: str,
-) -> dict[str, Any]:
-    filters = sorted(
-        (k, v) for k, v in request.query_params.multi_items() if k not in {"cursor", "limit"}
-    )
-    scope = f"{actor_id}:{request.url.path}:{filters}"
+class Window:
+    def __init__(self, spec: Pagination, request: Request, actor_id: UUID, secret: str):
+        filters = [
+            (k, v) for k, v in request.query_params.multi_items() if k not in {"cursor", "limit"}
+        ]
+        self.scope = f"{actor_id}:{request.url.path}:{sorted(filters, key=lambda pair: pair[0])}"
+        self.secret = secret.encode()
+        self.limit = spec.limit
+        self.anchor: UUID | None = None
+        if spec.cursor is not None:
+            try:
+                raw = base64.b64decode(spec.cursor, altchars=b"-_", validate=True).decode("ascii")
+                anchor, mac = raw.split(".", 1)
+                if not hmac.compare_digest(mac, self.signature(anchor)):
+                    raise ValueError
+                self.anchor = UUID(anchor)
+            except (ValueError, UnicodeError):
+                raise InvalidInput("invalid_cursor") from None
 
-    def signature(anchor: str) -> str:
-        return hmac.new(secret.encode(), f"{scope}:{anchor}".encode(), hashlib.sha256).hexdigest()
+    def signature(self, anchor: str) -> str:
+        return hmac.new(self.secret, f"{self.scope}:{anchor}".encode(), hashlib.sha256).hexdigest()
 
-    start = 0
-    if spec.cursor:
-        try:
-            decoded = base64.b64decode(spec.cursor, altchars=b"-_", validate=True).decode("ascii")
-            anchor, mac = decoded.split(".", 1)
-            if not hmac.compare_digest(mac, signature(anchor)):
-                raise ValueError
-            start = next(index + 1 for index, row in enumerate(rows) if str(row["id"]) == anchor)
-        except (ValueError, StopIteration, UnicodeError):
-            raise InvalidInput("invalid_cursor") from None
-    selected = rows[start : start + spec.limit]
-    cursor = None
-    if start + len(selected) < len(rows):
-        last = str(selected[-1]["id"])
-        cursor = base64.urlsafe_b64encode(f"{last}.{signature(last)}".encode()).decode("ascii")
-    return {"items": selected, "next_cursor": cursor}
+    def result(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
+        cursor = None
+        if len(rows) > self.limit:
+            last = str(rows[self.limit - 1]["id"])
+            cursor = base64.urlsafe_b64encode(f"{last}.{self.signature(last)}".encode()).decode(
+                "ascii"
+            )
+        return {"items": rows[: self.limit], "next_cursor": cursor}

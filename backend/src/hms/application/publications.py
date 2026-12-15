@@ -64,14 +64,17 @@ class PublicationService:
             work.publications.save_report(revision)
         return revision
 
-    def publish_report(self, actor: Actor, id: UUID, key: str) -> Report:
+    def publish_report(self, actor: Actor, id: UUID, key: str, expected_version: int) -> Report:
         operation = "report.publish"
         with self.uow.transaction() as work:
             report = self._report_for_write(work, actor, id)
             now = self.clock.now()
-            prior = replay(work.journal, actor, operation, key, id, now, Report)
+            target = f"{id}:{expected_version}"
+            prior = replay(work.journal, actor, operation, key, target, now, Report)
             if prior is not None:
                 return prior
+            if report.version != expected_version:
+                raise Conflict("stale_version")
             predecessor = next(
                 (
                     r
@@ -100,11 +103,11 @@ class PublicationService:
                     ),
                 )
             )
-            remember(work.journal, actor, operation, key, id, published, now)
+            remember(work.journal, actor, operation, key, target, published, now)
         return published
 
     def report_detail(self, actor: Actor, id: UUID) -> Report:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             report = get_report(work, id)
             representative = require_publication_read(work.access, actor, report.house_id)
             if not representative and report.status is not ReportStatus.PUBLISHED:
@@ -114,7 +117,7 @@ class PublicationService:
     def list_reports(
         self, actor: Actor, house_id: UUID, period: Period | None
     ) -> tuple[Report, ...]:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             representative = require_publication_read(work.access, actor, house_id)
             return tuple(
                 sorted(
@@ -146,18 +149,23 @@ class PublicationService:
             work.publications.save_announcement(revised)
         return revised
 
-    def publish_announcement(self, actor: Actor, id: UUID, key: str) -> Announcement:
+    def publish_announcement(
+        self, actor: Actor, id: UUID, key: str, expected_version: int
+    ) -> Announcement:
         operation = "announcement.publish"
         with self.uow.transaction() as work:
             announcement = self._announcement_for_write(work, actor, id)
             now = self.clock.now()
-            prior = replay(work.journal, actor, operation, key, id, now, Announcement)
+            target = f"{id}:{expected_version}"
+            prior = replay(work.journal, actor, operation, key, target, now, Announcement)
             if prior is not None:
                 return prior
+            if announcement.version != expected_version:
+                raise Conflict("stale_version")
             published = announcement.publish(now)
             work.publications.save_announcement(published)
             work.journal.audit(Audit(actor.id, "announcement_published", id, now, actor.request_id))
-            remember(work.journal, actor, operation, key, id, published, now)
+            remember(work.journal, actor, operation, key, target, published, now)
         return published
 
     def archive_announcement(self, actor: Actor, id: UUID) -> Announcement:
@@ -173,7 +181,7 @@ class PublicationService:
         return archived
 
     def announcement_detail(self, actor: Actor, id: UUID) -> Announcement:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             announcement = get_announcement(work, id)
             representative = require_publication_read(work.access, actor, announcement.house_id)
             if not representative and announcement.status is not AnnouncementStatus.PUBLISHED:
@@ -181,7 +189,7 @@ class PublicationService:
         return announcement
 
     def list_announcements(self, actor: Actor, house_id: UUID) -> tuple[Announcement, ...]:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             representative = require_publication_read(work.access, actor, house_id)
             return tuple(
                 sorted(

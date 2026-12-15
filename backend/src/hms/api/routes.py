@@ -20,10 +20,10 @@ from hms.api.models import (
     ReportDraft,
     ReportPatch,
     RevisionInput,
+    Window,
     charge_view,
     expenses,
     lines,
-    page,
     period,
     report_view,
 )
@@ -93,10 +93,11 @@ def expected(value: str | None) -> int:
     return int(value[1:-1])
 
 
-def paginate(
-    rows: list[Payload], spec: Page, request: Request, actor: Principal, rt: Runtime
-) -> Payload:
-    return page(rows, spec, request, actor.id, rt.settings.signing_secret.get_secret_value())
+def window(paging: Page, request: Request, actor: Principal, rt: Runtime) -> Window:
+    return Window(paging, request, actor.id, rt.settings.signing_secret.get_secret_value())
+
+
+Slice = Annotated[Window, Depends(window)]
 
 
 @router.post("/auth/register", status_code=201)
@@ -139,13 +140,13 @@ def me(actor: Principal, rt: Runtime) -> Payload:
 
 
 @router.get("/me/accounts")
-def my_accounts(request: Request, paging: Page, actor: Principal, rt: Runtime) -> Payload:
-    return paginate(rt.directory.my_accounts(actor), paging, request, actor, rt)
+def my_accounts(paging: Slice, actor: Principal, rt: Runtime) -> Payload:
+    return rt.directory.my_accounts(actor, paging)
 
 
 @router.get("/me/houses")
-def my_houses(request: Request, paging: Page, actor: Principal, rt: Runtime) -> Payload:
-    return paginate(rt.directory.my_houses(actor), paging, request, actor, rt)
+def my_houses(paging: Slice, actor: Principal, rt: Runtime) -> Payload:
+    return rt.directory.my_houses(actor, paging)
 
 
 @router.post("/accounts/{id}/invitations")
@@ -175,9 +176,9 @@ def redeem(body: RedeemRequest, request: Request, actor: Principal, rt: Runtime)
 
 
 @router.get("/accounts/{id}/memberships")
-def memberships(id: UUID, request: Request, paging: Page, actor: Principal, rt: Runtime) -> Payload:
+def memberships(id: UUID, paging: Slice, actor: Principal, rt: Runtime) -> Payload:
     rt.directory.require_role(actor, Role.REPRESENTATIVE)
-    return paginate(rt.directory.memberships(actor, id), paging, request, actor, rt)
+    return rt.directory.memberships(actor, paging, id)
 
 
 @router.delete("/memberships/{id}", status_code=204)
@@ -189,28 +190,24 @@ def revoke(id: UUID, actor: Principal, rt: Runtime, confirm_last: bool = False) 
 @router.get("/houses/{id}/accounts")
 def house_accounts(
     id: UUID,
-    request: Request,
-    paging: Page,
+    paging: Slice,
     actor: Principal,
     rt: Runtime,
     number: Annotated[str | None, Query(max_length=64)] = None,
 ) -> Payload:
-    return paginate(rt.directory.house_accounts(actor, id, number), paging, request, actor, rt)
+    return rt.directory.house_accounts(actor, paging, id, number)
 
 
 @router.get("/accounts/{id}/charges")
 def charges(
     id: UUID,
-    request: Request,
-    paging: Page,
+    paging: Slice,
     actor: Principal,
     rt: Runtime,
     period: PeriodQuery = None,
     status: ChargeStatus | None = None,
 ) -> Payload:
-    parsed = parse_period(period)
-    records = rt.services.billing.list_charges(actor, id, parsed, status)
-    return paginate([charge_view(c, detail=False) for c in records], paging, request, actor, rt)
+    return rt.directory.charges(actor, paging, id, parse_period(period), status)
 
 
 def parse_period(value: str | None) -> Period | None:
@@ -236,7 +233,10 @@ def create_charge(
 def charge_detail(id: UUID, response: Response, actor: Principal, rt: Runtime) -> Payload:
     charge = rt.services.billing.charge_detail(actor, id)
     etag(response, charge.version)
-    return charge_view(charge)
+    view = charge_view(charge)
+    if charge.status is ChargeStatus.PAID:
+        view["successful_payment_id"] = rt.directory.successful_payment(id)
+    return view
 
 
 @router.patch("/charges/{id}")
@@ -261,10 +261,11 @@ def publish_charge(
     response: Response,
     actor: Principal,
     rt: Runtime,
+    if_match: IfMatch = None,
     body: Empty | None = None,
 ) -> Payload:
     rt.directory.require_role(actor, Role.SPECIALIST)
-    charge = rt.services.billing.publish_charge(actor, id, key)
+    charge = rt.services.billing.publish_charge(actor, id, key, expected(if_match))
     etag(response, charge.version)
     return charge_view(charge)
 
@@ -291,15 +292,13 @@ def payment_detail(id: UUID, actor: Principal, rt: Runtime) -> Payload:
 @router.get("/accounts/{id}/payments")
 def payments(
     id: UUID,
-    request: Request,
-    paging: Page,
+    paging: Slice,
     actor: Principal,
     rt: Runtime,
     period: PeriodQuery = None,
     status: PaymentStatus | None = None,
 ) -> Payload:
-    records = rt.services.billing.history(actor, id, parse_period(period), status)
-    return paginate([asdict(p) for p in records], paging, request, actor, rt)
+    return rt.directory.payments(actor, paging, id, parse_period(period), status)
 
 
 class Simulation(Empty):
@@ -314,16 +313,13 @@ def simulate(id: UUID, body: Simulation, actor: Principal, rt: Runtime) -> Paylo
 @router.get("/houses/{id}/reports")
 def reports(
     id: UUID,
-    request: Request,
-    paging: Page,
+    paging: Slice,
     actor: Principal,
     rt: Runtime,
     period: PeriodQuery = None,
     status: ReportStatus | None = None,
 ) -> Payload:
-    records = rt.services.publications.list_reports(actor, id, parse_period(period))
-    rows = [report_view(r, detail=False) for r in records if status is None or r.status is status]
-    return paginate(rows, paging, request, actor, rt)
+    return rt.directory.reports(actor, paging, id, parse_period(period), status)
 
 
 @router.post("/houses/{id}/reports", status_code=201)
@@ -370,10 +366,11 @@ def publish_report(
     response: Response,
     actor: Principal,
     rt: Runtime,
+    if_match: IfMatch = None,
     body: Empty | None = None,
 ) -> Payload:
     rt.directory.require_role(actor, Role.REPRESENTATIVE)
-    report = rt.services.publications.publish_report(actor, id, key)
+    report = rt.services.publications.publish_report(actor, id, key, expected(if_match))
     etag(response, report.version)
     return report_view(report)
 
@@ -396,20 +393,12 @@ def create_revision(
 @router.get("/houses/{id}/announcements")
 def announcements(
     id: UUID,
-    request: Request,
-    paging: Page,
+    paging: Slice,
     actor: Principal,
     rt: Runtime,
     status: AnnouncementStatus | None = None,
 ) -> Payload:
-    records = rt.services.publications.list_announcements(actor, id)
-    return paginate(
-        [asdict(a) for a in records if status is None or a.status is status],
-        paging,
-        request,
-        actor,
-        rt,
-    )
+    return rt.directory.announcements(actor, paging, id, status)
 
 
 @router.post("/houses/{id}/announcements", status_code=201)
@@ -458,10 +447,11 @@ def publish_announcement(
     response: Response,
     actor: Principal,
     rt: Runtime,
+    if_match: IfMatch = None,
     body: Empty | None = None,
 ) -> Payload:
     rt.directory.require_role(actor, Role.REPRESENTATIVE)
-    record = rt.services.publications.publish_announcement(actor, id, key)
+    record = rt.services.publications.publish_announcement(actor, id, key, expected(if_match))
     etag(response, record.version)
     return asdict(record)
 

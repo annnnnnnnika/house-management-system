@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HMS API
-  version: 0.10.0
+  version: 0.10.1
   description: Контракт кабинета жильца и рабочей области УК или ТСЖ.
   license:
     name: MIT
@@ -428,6 +428,7 @@ paths:
               example:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
+                  email: resident@hms.example
                   user_id: 10000000-0000-4000-8000-000000000001
                   account_id: 10000000-0000-4000-8000-000000000001
                   created_at: '2025-02-01T04:30:00Z'
@@ -898,6 +899,10 @@ paths:
           $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '428':
+          $ref: '#/components/responses/Error428'
         '422':
           $ref: '#/components/responses/Error422'
         '500':
@@ -920,6 +925,12 @@ paths:
           type: string
           example: request-key
           pattern: ^[A-Za-z0-9._-]{1,128}$
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          example: '"1"'
       requestBody:
         required: false
         content:
@@ -1511,6 +1522,10 @@ paths:
           $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '428':
+          $ref: '#/components/responses/Error428'
         '422':
           $ref: '#/components/responses/Error422'
         '500':
@@ -1533,6 +1548,12 @@ paths:
           type: string
           example: request-key
           pattern: ^[A-Za-z0-9._-]{1,128}$
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          example: '"1"'
       requestBody:
         required: false
         content:
@@ -1903,6 +1924,10 @@ paths:
           $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '428':
+          $ref: '#/components/responses/Error428'
         '422':
           $ref: '#/components/responses/Error422'
         '500':
@@ -1925,6 +1950,12 @@ paths:
           type: string
           example: request-key
           pattern: ^[A-Za-z0-9._-]{1,128}$
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          example: '"1"'
       requestBody:
         required: false
         content:
@@ -2193,6 +2224,43 @@ components:
       - account_id
       - created_at
       - revoked_at
+    MembershipEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          example: resident@hms.example
+        id:
+          type: string
+          example: 10000000-0000-4000-8000-000000000001
+          format: uuid
+        user_id:
+          type: string
+          example: 10000000-0000-4000-8000-000000000001
+          format: uuid
+        account_id:
+          type: string
+          example: 10000000-0000-4000-8000-000000000001
+          format: uuid
+        created_at:
+          type: string
+          example: '2025-02-01T04:30:00Z'
+          format: date-time
+        revoked_at:
+          anyOf:
+          - type: string
+            example: '2025-02-01T04:30:00Z'
+            format: date-time
+          - type: 'null'
+          example: '2025-02-01T04:30:00Z'
+      required:
+      - email
+      - id
+      - user_id
+      - account_id
+      - created_at
+      - revoked_at
     ChargeLineInput:
       type: object
       additionalProperties: false
@@ -2304,6 +2372,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        successful_payment_id:
+          description: Идентификатор результата оплаты для оплаченной квитанции
+          type: string
+          format: uuid
+          example: 10000000-0000-4000-8000-000000000001
         id:
           type: string
           example: 10000000-0000-4000-8000-000000000001
@@ -2772,7 +2845,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Membership'
+            $ref: '#/components/schemas/MembershipEntry'
         next_cursor:
           anyOf:
           - type: string
