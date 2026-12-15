@@ -29,7 +29,9 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
+      HMS_REQUIRE_TEST_DATABASE: "1"
       HMS_TEST_DATABASE_URL: postgresql://hms:hms-ci@127.0.0.1:5432/hms
     services:
       postgres:
@@ -59,10 +61,57 @@ jobs:
           uv run --locked ruff format --check .
           uv run --locked ruff check .
           uv run --locked mypy src tests
-          uv run --locked pytest --cov=hms --cov-branch --cov-report=term-missing --cov-fail-under=70
+      - name: Fast tests and branch coverage
+        working-directory: backend
+        run: |
+          uv run --locked pytest tests/unit --cov=hms --cov-branch --cov-report=json:tmp/fast.json
+          python3 ../scripts/check-test-results.py branches tmp/fast.json
+
+      - name: Full server suite and Must traceability
+        working-directory: backend
+        run: |
+          uv run --locked pytest --cov=hms --cov-branch --cov-report=term-missing \
+            --cov-fail-under=70 --junitxml=tmp/server.xml
+          python3 ../scripts/check-test-results.py traceability tmp/server.xml
+
+      - name: Repeat fast tests in randomized order
+        working-directory: backend
+        run: uv run --locked pytest tests/unit --count=3 --repeat-scope=session
 
       - name: Check HTTP contract against running API
         run: sh scripts/check-api.sh
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.15'
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: sh scripts/check-dependencies.sh
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan all Git history
+        env:
+          GITLEAKS_VERSION: '8.30.0'
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          work=$(mktemp -d)
+          cd "$work"
+          curl -fsSLO "$base/$archive"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          awk -v file="$archive" '$2 == file { print }' "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check
+          tar -xzf "$archive" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$work/gitleaks" git --redact --log-opts="--all" .
 
   contract-lint:
     runs-on: ubuntu-latest
@@ -75,6 +124,7 @@ jobs:
 
   containers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Start API and database
@@ -90,3 +140,14 @@ jobs:
       - name: Stop Compose
         if: always()
         run: docker compose down --volumes
+
+  quality:
+    name: HMS quality
+    if: always()
+    needs: [decisions, diagrams, backend, dependencies, secrets, contract-lint, containers]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require each server check
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(. == "success")' <<<"$RESULTS"

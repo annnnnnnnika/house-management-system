@@ -127,3 +127,20 @@ def test_invalid_configuration_stops_cli_without_printing_credentials(
     error = capsys.readouterr().err
     assert "PORT" in error
     assert "sentinel" not in error
+
+
+@pytest.mark.parametrize(
+    ("path", "status"),
+    [("/health", 200), ("/v1/me", 401), ("/v1/nonexistent", 404)],
+)
+def test_security_headers_on_success_and_error(settings: Settings, path: str, status: int) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get(path)
+
+    assert response.status_code == status
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    if path.startswith("/v1/"):
+        assert response.headers["Cache-Control"] == "no-store"

@@ -35,7 +35,10 @@ uv sync --locked
 uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked mypy src tests
-uv run --locked pytest --cov=hms --cov-branch --cov-fail-under=70
+uv run --locked pytest tests/unit --cov=hms --cov-branch --cov-report=json:tmp/fast.json
+python3 ../scripts/check-test-results.py branches tmp/fast.json
 ```
 
 GitHub Actions также собирает образ и проверяет живость, соединение с базой и непривилегированного пользователя в Compose.
+
+См. [проверку качества](testing.md) для полного прогона и замеров.

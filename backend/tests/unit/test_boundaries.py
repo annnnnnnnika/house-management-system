@@ -4,7 +4,7 @@ import sys
 from importlib.util import resolve_name
 from pathlib import Path
 
-BACKEND = Path(__file__).resolve().parents[1]
+BACKEND = Path(__file__).resolve().parents[2]
 PACKAGE = BACKEND / "src" / "hms"
 GLOSSARY = BACKEND.parent / "docs" / "domain" / "glossary.md"
 ALLOWED = {

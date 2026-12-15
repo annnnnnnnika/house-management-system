@@ -29,4 +29,4 @@ Access JWT передаётся в Authorization Bearer, его срок 15 ми
 
 ## Проверки контракта
 
-Перед изменением адаптера обновить OpenAPI и каталог, затем сверить методы и примеры запросов и ответов в CI. `npx --yes @redocly/cli@2.92.0 lint --extends minimal openapi.yaml` проверяет контракт. `sh scripts/check-api.sh` прогоняет Schemathesis по GET-операциям на отдельной PostgreSQL из HMS_TEST_DATABASE_URL. Случайные идентификаторы и курсоры могут давать документированные 404 и 422. Успешные сценарии с реальными идентификаторами, правами сотрудников и обновлением сессии проверяет `backend/tests/test_http_api.py`.
+Перед изменением адаптера обновить OpenAPI и каталог, затем сверить методы и примеры запросов и ответов в CI. `npx --yes @redocly/cli@2.92.0 lint --extends minimal openapi.yaml` проверяет контракт. `sh scripts/check-api.sh` прогоняет Schemathesis по GET-операциям на отдельной PostgreSQL из HMS_TEST_DATABASE_URL. Случайные идентификаторы и курсоры могут давать документированные 404 и 422. Успешные сценарии с реальными идентификаторами, правами сотрудников и обновлением сессии проверяет `backend/tests/integration/test_http_api.py`.

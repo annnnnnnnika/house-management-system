@@ -138,16 +138,21 @@ def test_reissuing_and_redeeming_invitation_never_exposes_clear_code_in_storage(
     assert building.services.billing.list_charges(user, building.account) == ()
 
 
-def test_invitation_expiry_is_exclusive(building: Building) -> None:
+@pytest.mark.parametrize(("seconds", "allowed"), [(86399, True), (86400, False), (86401, False)])
+def test_invitation_expiry_is_exclusive(building: Building, seconds: int, allowed: bool) -> None:
     b = building
     service = b.services.access
     invitation = service.issue_invitation(b.representative, b.account, "user2@example.invalid")
-    b.clock.current += timedelta(hours=24)
+    b.clock.current += timedelta(seconds=seconds)
 
-    with pytest.raises(InvalidInput, match="invalid_invitation"):
-        service.redeem_invitation(b.neighbor, invitation.code)
-
-    assert b.uow.state.invites[invitation.id].used_at is None
+    if allowed:
+        membership = service.redeem_invitation(b.neighbor, invitation.code)
+        assert membership.account_id == b.account
+        assert b.uow.state.invites[invitation.id].used_at == b.clock.now()
+    else:
+        with pytest.raises(InvalidInput, match="^invalid_invitation$"):
+            service.redeem_invitation(b.neighbor, invitation.code)
+        assert b.uow.state.invites[invitation.id].used_at is None
 
 
 def test_revoking_last_membership_needs_confirmation_and_invalidates_reads(
@@ -318,6 +323,8 @@ def test_only_current_report_is_visible_and_competing_revision_is_rejected(
     published = service.publish_report(b.representative, draft.id, "first", draft.version)
     with pytest.raises(HiddenResource):
         service.list_reports(b.neighbor, b.house, PERIOD)
+    with pytest.raises(Conflict, match="^report_not_draft$"):
+        service.revise_report(b.representative, published.id, (), published.version)
     v2 = service.create_revision(b.representative, published.id, "Уточнить сумму")
     v3 = service.create_revision(b.representative, published.id, "Уточнить пояснение")
     assert v2.expenses[0].id != published.expenses[0].id
@@ -403,3 +410,50 @@ def test_outbox_failure_rolls_back_payment_and_charge(
     assert billing.payment_detail(b.resident, attempt.id).status is PaymentStatus.PENDING
     assert billing.charge_detail(b.resident, charge.id).balance_minor == charge.total_minor
     assert b.uow.state.events == []
+
+
+@pytest.mark.parametrize(
+    ("role", "state", "operation", "visible"),
+    [
+        ("resident", "draft", "list", False),
+        ("resident", "published", "detail", True),
+        ("resident", "paid", "list", True),
+        ("co_resident", "draft", "detail", False),
+        ("co_resident", "published", "list", True),
+        ("co_resident", "paid", "detail", True),
+        ("neighbor", "draft", "list", False),
+        ("neighbor", "published", "detail", False),
+        ("neighbor", "paid", "list", False),
+        ("specialist", "draft", "detail", True),
+        ("specialist", "published", "list", True),
+        ("specialist", "paid", "detail", True),
+    ],
+)
+def test_charge_visibility_pairwise(
+    building: Building,
+    role: str,
+    state: str,
+    operation: str,
+    visible: bool,
+) -> None:
+    service = building.services.billing
+    actor: Actor = getattr(building, role)
+    charge = service.create_charge(building.specialist, building.account, PERIOD, (line(),))
+    if state != "draft":
+        charge = service.publish_charge(building.specialist, charge.id, "publish", charge.version)
+    if state == "paid":
+        attempt = service.start_payment(building.resident, charge.id, "pay")
+        service.simulate(building.resident, attempt.id, PaymentOutcome.SUCCEEDED)
+        charge = service.charge_detail(building.specialist, charge.id)
+    assert charge.status.value == state
+
+    if operation == "list" and role != "neighbor":
+        assert service.list_charges(actor, building.account) == ((charge,) if visible else ())
+    elif operation == "list":
+        with pytest.raises(HiddenResource):
+            service.list_charges(actor, building.account)
+    elif visible:
+        assert service.charge_detail(actor, charge.id) == charge
+    else:
+        with pytest.raises(HiddenResource):
+            service.charge_detail(actor, charge.id)
