@@ -26,3 +26,36 @@ jobs:
           cache-dependency-path: scripts/docs-check/package-lock.json
       - run: npm ci --prefix scripts/docs-check --ignore-scripts
       - run: CHROME_BIN="$(command -v google-chrome)" node scripts/docs-check/render.mjs
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.15'
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Check server
+        working-directory: backend
+        run: |
+          uv sync --locked
+          uv run --locked ruff format --check .
+          uv run --locked ruff check .
+          uv run --locked mypy src tests
+          uv run --locked pytest --cov=hms --cov-branch --cov-report=term-missing --cov-fail-under=70
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start API and database
+        run: docker compose up --wait --wait-timeout 60 --build
+      - name: Verify container runtime
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/health
+          curl --fail --silent --show-error http://127.0.0.1:8000/ready
+          docker compose exec -T api python -c "import os, shutil; assert os.getuid() != 0; assert shutil.which('uv') is None; assert shutil.which('pytest') is None"
+      - name: Stop Compose
+        if: always()
+        run: docker compose down --volumes
