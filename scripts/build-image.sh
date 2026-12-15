@@ -37,4 +37,4 @@ assert os.getuid()==os.getgid()==10001
 assert expected_revisions()
 assert all(importlib.util.find_spec(m) is None for m in ("pip","uv","ruff","mypy","pytest"))
 '
-test "$(docker image inspect -f '{{.Size}}' "$repo:$version")" -le $((160*1024*1024))
+test "$(docker image inspect -f '{{.Size}}' "$repo:$version")" -le $((40*1024*1024))

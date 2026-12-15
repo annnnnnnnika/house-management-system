@@ -30,9 +30,21 @@ check_version() {
 }
 check_version "$version"
 python3 scripts/check-delivery.py
+export HMS_BACKUP_DIR
+HMS_BACKUP_DIR=$(mktemp -d)
 bash scripts/switch-image.sh "$previous" 0.12.0 rollback
 export HMS_IMAGE=$previous
 check_version 0.12.0
+# A full restore is isolated from the live volume's application database.
+docker compose exec -T database createdb -U hms hms_restore
+docker compose exec -T database pg_restore -U hms --exit-on-error -d hms_restore < "$HMS_BACKUP_DIR"/*.dump
+for db in hms hms_restore; do
+  docker compose exec -T database psql -U hms -d "$db" -At -v ON_ERROR_STOP=1 \
+    -c "SELECT id,charge_id,status,amount_minor FROM payment ORDER BY id" > "$HMS_BACKUP_DIR/$db.rows"
+done
+test -s "$HMS_BACKUP_DIR/hms.rows"
+cmp "$HMS_BACKUP_DIR/hms.rows" "$HMS_BACKUP_DIR/hms_restore.rows"
+docker compose exec -T database dropdb -U hms hms_restore
 bash scripts/switch-image.sh "$candidate" "$version" upgrade
 export HMS_IMAGE=$candidate
 check_version "$version"
