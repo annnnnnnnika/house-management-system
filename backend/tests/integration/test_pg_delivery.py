@@ -72,3 +72,15 @@ def test_late_payment_and_revocation(migrated_postgres: Engine) -> None:
     mail.send.assert_not_called()
     with engine.connect() as conn:
         assert conn.scalar(text("SELECT count(*) FROM inbox WHERE status='ignored'")) == 2
+
+
+def test_unknown_event_is_ignored_once(migrated_postgres: Engine) -> None:
+    from datetime import UTC, datetime
+
+    mail, cache = Mock(), Mock()
+    unknown = Envelope(uuid4(), "NewEvent", uuid4(), 1, 1, datetime.now(UTC), {})
+    for _ in range(2):
+        deliver(migrated_postgres, "notify", unknown, mail, cache)
+    mail.send.assert_not_called()
+    with migrated_postgres.connect() as conn:
+        assert conn.scalars(text("SELECT status FROM inbox")).all() == ["ignored"]

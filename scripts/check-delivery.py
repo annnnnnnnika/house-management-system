@@ -77,7 +77,12 @@ assert sql("SELECT count(*) FROM outbox WHERE delivered_at IS NULL") == "1"
 compose("start", "broker", "valkey")
 wait(lambda: sql("SELECT count(*) FROM outbox WHERE delivered_at IS NULL") == "0")
 assert sql("SELECT count(*) FROM inbox") == "0"
+# Wait for the worker to route a failed SMTP attempt before restoring Mailpit.
+compose("stop", "mailpit")
 compose("start", "worker")
+wait(lambda: "notify.retry.5" in compose("logs", "--no-color", "worker"))
+assert sql("SELECT count(*) FROM inbox") == "0"
+compose("start", "mailpit")
 wait(lambda: get("8025/api/v1/messages")["total"] == 1)
 assert get(reports, **resident)["items"][0]["total_minor"] == 520000
 revision = get(
@@ -95,6 +100,17 @@ assert get(reports, **resident)["items"][0]["id"] == revision["id"]
 wait(lambda: sql("SELECT count(*) FROM inbox WHERE consumer='invalidate'") == "1")
 assert compose("exec", "-T", "valkey", "valkey-cli", "exists", cache_key) == "0"
 wait(lambda: get("8025/api/v1/messages")["total"] == 3)
+# A warm cache must not bypass a revoked house membership.
+sql(
+    "UPDATE membership SET revoked_at=now() WHERE user_id='" + demo("co-resident") + "'"
+)
+for label in ("co-resident", "outsider"):
+    try:
+        get(reports, **login(label))
+    except HTTPError as exc:
+        assert exc.code == 404
+    else:
+        raise AssertionError("Unexpected report access")
 compose("stop", "database")
 assert get("8000/health")["status"] == "ok"
 for path in ("8000/ready", reports):
