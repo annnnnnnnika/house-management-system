@@ -14,7 +14,7 @@ def replay[T: Outcome](
     actor: Actor,
     operation: str,
     key: str,
-    target: UUID,
+    target: UUID | str,
     now: datetime,
     result_type: type[T],
 ) -> T | None:
@@ -35,7 +35,7 @@ def remember(
     actor: Actor,
     operation: str,
     key: str,
-    target: UUID,
+    target: UUID | str,
     result: Outcome,
     now: datetime,
 ) -> None:

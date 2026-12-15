@@ -7,11 +7,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 
 from hms.api.app import create_app
 from hms.api.contract import load_contract
 from hms.config import Settings
+from hms.expiry import expire_batch
+from hms.infrastructure.clock import SystemClock
 from hms.infrastructure.seed import DEMO, seed_demo
 
 SECRET = "hms-test-signing-key-with-at-least-32-characters"
@@ -204,7 +207,16 @@ def test_invitation_charge_and_payment_through_http(client: TestClient) -> None:
         ).status_code
         == 412
     )
-    published = client.post(charge + "/publish", headers={**specialist, "Idempotency-Key": "pub"})
+    url = charge + "/publish"
+    headers = {**specialist, "Idempotency-Key": "pub"}
+    assert client.post(url, headers=headers).status_code == 428
+    stale = {**headers, "If-Match": prepared.headers["ETag"]}
+    assert client.post(url, headers=stale).status_code == 412
+    assert client.get(charge, headers=resident).status_code == 404
+    current = {**headers, "If-Match": changed.headers["ETag"]}
+    published = client.post(url, headers=current)
+    assert client.post(url, headers=current).json() == published.json()
+    assert client.post(url, headers=stale).status_code == 422
     assert published.status_code == 200
     assert client.get(charge, headers=outsider).status_code == 404
     pay_headers = {**resident, "Idempotency-Key": "initial-payment"}
@@ -228,6 +240,12 @@ def test_invitation_charge_and_payment_through_http(client: TestClient) -> None:
         for p in client.get(account + "/payments", headers=resident).json()["items"]
     )
 
+    assert (
+        client.get(charge, headers=resident).json()["successful_payment_id"] == result.json()["id"]
+    )
+    members = client.get(account + "/memberships", headers=representative).json()["items"]
+    assert any(m["email"] == "new@hms.example" for m in members)
+    assert client.get(account + "/memberships", headers=resident).status_code == 403
     membership = f"/v1/memberships/{redeemed.json()['id']}"
     assert client.delete(membership, headers=representative).status_code == 409
     assert (
@@ -268,8 +286,16 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
     assert report.status_code == 201, report.text
     url = report.headers["Location"]
     assert client.get(url, headers=resident).status_code == 404
+    for headers, code in [({}, 428), ({"If-Match": '"9"'}, 412)]:
+        assert (
+            client.post(
+                url + "/publish", headers={**representative, **headers, "Idempotency-Key": "report"}
+            ).status_code
+            == code
+        )
     published = client.post(
-        url + "/publish", headers={**representative, "Idempotency-Key": "report"}
+        url + "/publish",
+        headers={**representative, "If-Match": report.headers["ETag"], "Idempotency-Key": "report"},
     )
     assert published.status_code == 200
     assert client.get(url, headers=resident).json()["expenses"][0]["share_basis_points"] == 10000
@@ -281,6 +307,7 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
         revision.headers["Location"] + "/publish",
         headers={
             **representative,
+            "If-Match": revision.headers["ETag"],
             "Idempotency-Key": "revision",
         },
     )
@@ -293,16 +320,30 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
     )
     assert announcement.status_code == 201
     notice = announcement.headers["Location"]
+    for headers, code in [({}, 428), ({"If-Match": '"9"'}, 412)]:
+        assert (
+            client.post(
+                notice + "/publish",
+                headers={**representative, **headers, "Idempotency-Key": "notice"},
+            ).status_code
+            == code
+        )
     assert (
         client.post(
             notice + "/publish",
             headers={
                 **representative,
+                "If-Match": announcement.headers["ETag"],
                 "Idempotency-Key": "notice",
             },
         ).status_code
         == 200
     )
+    feed = root + "/announcements"
+    first_notice = client.get(feed + "?limit=1", headers=resident).json()
+    assert first_notice["next_cursor"]
+    following = client.get(feed, headers=resident, params={"cursor": first_notice["next_cursor"]})
+    assert following.json()["items"][0]["id"] != first_notice["items"][0]["id"]
     assert client.get(notice, headers=resident).json()["body"] == "<b>Текст</b>"
     assert client.post(notice + "/archive", headers=representative).status_code == 200
     assert client.get(notice, headers=resident).status_code == 404
@@ -316,3 +357,57 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
         client.get(root + "/reports", headers=resident, params={"cursor": cursor}).status_code
         == 422
     )
+
+
+def test_expiry_visible_before_sweep_and_committed_once(
+    client: TestClient, migrated_postgres: Engine
+) -> None:
+    resident = login(client, "resident")
+    started = client.post(
+        f"/v1/charges/{DEMO.charge}/payments", headers={**resident, "Idempotency-Key": "wait"}
+    )
+    url = started.headers["Location"]
+    history = f"/v1/accounts/{DEMO.account}/payments"
+    with migrated_postgres.begin() as conn:
+        conn.execute(
+            text("UPDATE payment SET created_at=now()-interval '16 minutes' WHERE status='pending'")
+        )
+    assert client.get(url, headers=resident).json()["reason"] == "expired"
+    assert client.get(history + "?status=pending", headers=resident).json()["items"] == []
+    failed = client.get(history + "?status=failed", headers=resident).json()["items"]
+    assert failed == [client.get(url, headers=resident).json()]
+    assert expire_batch(migrated_postgres, SystemClock()) == 1
+    assert expire_batch(migrated_postgres, SystemClock()) == 0
+    with migrated_postgres.connect() as conn:
+        assert (
+            conn.scalar(text("SELECT count(*) FROM outbox WHERE event_type='PaymentFailed'")) == 1
+        )
+    assert client.get(url, headers=resident).json() == failed[0]
+
+
+def test_charge_cursor_limits_sql_and_preserves_filters(
+    client: TestClient, migrated_postgres: Engine
+) -> None:
+    resident = login(client, "resident")
+    url = f"/v1/accounts/{DEMO.account}/charges"
+    statements: list[str] = []
+
+    @event.listens_for(migrated_postgres, "before_cursor_execute")
+    def capture(conn: object, cursor: object, statement: str, *args: object) -> None:
+        statements.append(statement)
+
+    first = client.get(url + "?limit=1", headers=resident).json()
+    assert [row["id"] for row in first["items"]] == [str(DEMO.charge)]
+    assert not any("FROM charge_line" in sql for sql in statements)
+    assert any("FROM charge WHERE" in sql and "LIMIT" in sql for sql in statements)
+    cursor = first["next_cursor"]
+    assert cursor
+    second = client.get(url, params={"cursor": cursor}, headers=resident).json()
+    assert second["next_cursor"] is None
+    assert [row["id"] for row in second["items"]] == [str(DEMO.paid_charge)]
+    assert client.get(url + "?status=paid", headers=resident).json() == second
+    assert (
+        client.get(url, params={"cursor": cursor, "status": "paid"}, headers=resident).status_code
+        == 422
+    )
+    assert client.get(url + "?status=draft", headers=resident).json()["items"] == []

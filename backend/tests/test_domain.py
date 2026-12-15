@@ -85,7 +85,7 @@ def published_charge(b: Building, period: Period = PERIOD, key: str = "publish")
     charge = billing.create_charge(
         b.specialist, b.account, period, (line(), line("Содержание жилья", 35_050))
     )
-    return billing.publish_charge(b.specialist, charge.id, key)
+    return billing.publish_charge(b.specialist, charge.id, key, charge.version)
 
 
 @pytest.mark.parametrize("value", [0, -1, 100_000_000_000], ids=["zero", "negative", "above-limit"])
@@ -181,13 +181,13 @@ def test_charge_checks_scope_duplicate_period_and_immutable_lines(building: Buil
     with pytest.raises(Conflict, match="charge_period_exists"):
         service.create_charge(b.specialist, b.account, PERIOD, (line(),))
     with pytest.raises(InvalidInput, match="charge_lines_required"):
-        service.publish_charge(b.specialist, draft.id, "publish")
+        service.publish_charge(b.specialist, draft.id, "publish", draft.version)
     revised = service.revise_charge(b.specialist, draft.id, (line(),), draft.version)
     with pytest.raises(Conflict, match="stale_version"):
         service.revise_charge(b.specialist, draft.id, (line(),), draft.version)
 
-    published = service.publish_charge(b.specialist, revised.id, "publish")
-    assert service.publish_charge(b.specialist, revised.id, "publish") == published
+    published = service.publish_charge(b.specialist, revised.id, "publish", revised.version)
+    assert service.publish_charge(b.specialist, revised.id, "publish", revised.version) == published
     with pytest.raises(Conflict, match="charge_not_draft"):
         service.revise_charge(b.specialist, revised.id, (), revised.version)
     assert service.list_charges(b.resident, b.account, PERIOD) == (published,)
@@ -205,7 +205,10 @@ def test_charge_lines_enforce_normalized_names_and_limits(building: Building) ->
     created = service.create_charge(
         b.specialist, b.account, PERIOD, tuple(line(str(i), 1) for i in range(50))
     )
-    assert service.publish_charge(b.specialist, created.id, "publish").total_minor == 50
+    assert (
+        service.publish_charge(b.specialist, created.id, "publish", created.version).total_minor
+        == 50
+    )
 
 
 def test_single_payment_succeeds_when_household_confirms_in_parallel(building: Building) -> None:
@@ -253,7 +256,12 @@ def test_decline_and_expiry_keep_balance_and_allow_new_attempt(building: Buildin
     assert failed.reason == "declined"
     assert billing.charge_detail(b.specialist, charge.id).balance_minor == charge.total_minor
     second = billing.start_payment(b.resident, charge.id, "second")
-    b.clock.current += timedelta(minutes=15)
+    b.clock.current += timedelta(minutes=15) - timedelta(microseconds=1)
+    assert billing.payment_detail(b.resident, second.id).status is PaymentStatus.PENDING
+    b.clock.current += timedelta(microseconds=1)
+    assert billing.payment_detail(b.resident, second.id).reason == "expired"
+    assert billing.history(b.resident, b.account, status=PaymentStatus.PENDING) == ()
+    assert len(billing.history(b.resident, b.account, status=PaymentStatus.FAILED)) == 2
     third = billing.start_payment(b.resident, charge.id, "third")
 
     assert len({first.id, second.id, third.id}) == 3
@@ -307,7 +315,7 @@ def test_only_current_report_is_visible_and_competing_revision_is_rejected(
     draft = service.create_report(b.representative, b.house, PERIOD, (expense(),))
     with pytest.raises(HiddenResource):
         service.report_detail(b.resident, draft.id)
-    published = service.publish_report(b.representative, draft.id, "first")
+    published = service.publish_report(b.representative, draft.id, "first", draft.version)
     with pytest.raises(HiddenResource):
         service.list_reports(b.neighbor, b.house, PERIOD)
     v2 = service.create_revision(b.representative, published.id, "Уточнить сумму")
@@ -316,11 +324,13 @@ def test_only_current_report_is_visible_and_competing_revision_is_rejected(
     assert v2.expenses[0].id != v3.expenses[0].id
 
     revised = service.revise_report(b.representative, v2.id, (expense(minor=75_000),), v2.version)
-    active = service.publish_report(b.representative, revised.id, "activate")
+    active = service.publish_report(b.representative, revised.id, "activate", revised.version)
     with pytest.raises(Conflict, match="report_predecessor_changed"):
-        service.publish_report(b.representative, v3.id, "rival")
+        service.publish_report(b.representative, v3.id, "rival", v3.version)
 
-    assert service.publish_report(b.representative, revised.id, "activate") == active
+    assert (
+        service.publish_report(b.representative, revised.id, "activate", revised.version) == active
+    )
     assert service.list_reports(b.resident, b.house, PERIOD) == (active,)
     assert service.report_detail(b.representative, published.id).status is ReportStatus.SUPERSEDED
     with pytest.raises(HiddenResource):
@@ -338,10 +348,10 @@ def test_report_preserves_exact_total_and_limits_publishing(building: Building) 
 
     empty = service.create_report(b.representative, b.house, PERIOD, ())
     with pytest.raises(InvalidInput, match="expenses_required"):
-        service.publish_report(b.representative, empty.id, "empty")
+        service.publish_report(b.representative, empty.id, "empty", empty.version)
     items = (expense(minor=100), expense("Охрана", 200))
     revised = service.revise_report(b.representative, empty.id, items, empty.version)
-    published = service.publish_report(b.representative, revised.id, "filled")
+    published = service.publish_report(b.representative, revised.id, "filled", revised.version)
     assert published.total_minor == 300
     assert published.share_basis_points(items[0]) == 3333
     assert published.share_basis_points(items[1]) == 6667
@@ -356,7 +366,9 @@ def test_archived_announcement_is_hidden_and_repeat_does_not_duplicate_audit(
     with pytest.raises(HiddenResource):
         service.announcement_detail(b.resident, draft.id)
     edited = service.revise_announcement(b.representative, draft.id, "Работы", draft.body, 1)
-    published = service.publish_announcement(b.representative, draft.id, "publication")
+    published = service.publish_announcement(
+        b.representative, draft.id, "publication", edited.version
+    )
     assert published.version == edited.version + 1
     assert published.body == "<b>Текст</b>"
     assert service.list_announcements(b.resident, b.house) == (published,)

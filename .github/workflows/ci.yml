@@ -86,7 +86,7 @@ jobs:
           docker compose exec -T api python -c "import os, shutil; assert os.getuid() != 0; assert shutil.which('uv') is None; assert shutil.which('pytest') is None"
       - name: Show Compose logs on failure
         if: failure()
-        run: docker compose logs --no-color database migrate api
+        run: docker compose logs --no-color database migrate grants expiry api
       - name: Stop Compose
         if: always()
         run: docker compose down --volumes

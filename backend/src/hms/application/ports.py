@@ -118,7 +118,7 @@ class Work(Protocol):
 
 
 class UnitOfWork(Protocol):
-    def transaction(self) -> AbstractContextManager[Work]:
+    def transaction(self, *, snapshot: bool = False) -> AbstractContextManager[Work]:
         """Commit on success. Roll back state, receipts and events together on error."""
         ...
 

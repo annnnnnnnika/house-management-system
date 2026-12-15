@@ -191,7 +191,7 @@ class MemoryUnit:
         self.lock = RLock()
 
     @contextmanager
-    def transaction(self) -> Iterator[Work]:
+    def transaction(self, *, snapshot: bool = False) -> Iterator[Work]:
         with self.lock:
             staged = deepcopy(self.state)
             yield staged

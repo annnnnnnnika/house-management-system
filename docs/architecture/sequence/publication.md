@@ -7,9 +7,13 @@ sequenceDiagram
   participant D as PostgreSQL
   participant R as Worker
   participant B as RabbitMQ
-  W->>A: POST /reports/{id}/publish с ключом
+  W->>A: POST /reports/{id}/publish с ключом и If-Match
   A->>D: Проверить StaffGrant, заблокировать House
-  alt FR-03.2 Недопустимые статьи
+  alt Повтор ключа с той же версией
+    A-->>W: Сохранённый результат
+  else Версия просмотра устарела
+    A-->>W: 412 и повторный просмотр
+  else FR-03.2 Недопустимые статьи
     A-->>W: 422 с указанием строки
   else FR-03.4 Предшественник устарел
     A-->>W: 409 и предложение перечитать ревизию

@@ -1,6 +1,6 @@
 [project]
 name = "hms"
-version = "0.10.0"
+version = "0.10.1"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "alembic>=1.16,<2",

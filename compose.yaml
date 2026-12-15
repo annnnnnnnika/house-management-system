@@ -30,6 +30,31 @@ services:
     depends_on:
       database:
         condition: service_healthy
+  grants:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: hms-local
+    volumes:
+      - ./scripts/local-role.sql:/local-role.sql:ro
+    command: ["psql", "-h", "database", "-U", "hms", "-d", "hms", "-v", "ON_ERROR_STOP=1", "-f", "/local-role.sql"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  expiry:
+    image: hms-api:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "hms.expiry"]
+    restart: on-failure
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: &runtime-url postgresql://hms_api:api-local-only@database:5432/hms
+      SIGNING_SECRET: hms-local-unused-expiry-key-000000000
+    depends_on:
+      grants:
+        condition: service_completed_successfully
   api:
     image: hms-api:local
     build:
@@ -37,17 +62,17 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       APP_ENV: development
-      APP_VERSION: "${APP_VERSION:-0.10.0}"
+      APP_VERSION: "${APP_VERSION:-0.10.1}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "8000"
-      DATABASE_URL: *database-url
+      DATABASE_URL: *runtime-url
       SIGNING_SECRET: "${HMS_SIGNING_SECRET:-hms-local-dev-signing-key-not-for-deployment}"
       PUBLIC_ORIGIN: "${HMS_PUBLIC_ORIGIN:-http://localhost:8000}"
       DEMO_ENABLED: "true"
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"
     depends_on:
-      migrate:
+      grants:
         condition: service_completed_successfully
 volumes:
   postgres-data:

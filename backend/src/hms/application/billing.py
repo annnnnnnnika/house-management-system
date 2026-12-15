@@ -90,22 +90,25 @@ class BillingService:
             work.billing.save_charge(revised)
         return revised
 
-    def publish_charge(self, actor: Actor, id: UUID, key: str) -> Charge:
+    def publish_charge(self, actor: Actor, id: UUID, key: str, expected_version: int) -> Charge:
         operation = "charge.publish"
         with self.uow.transaction() as work:
             charge = self._charge_for_specialist(work, actor, id)
             now = self.clock.now()
-            prior = replay(work.journal, actor, operation, key, id, now, Charge)
+            target = f"{id}:{expected_version}"
+            prior = replay(work.journal, actor, operation, key, target, now, Charge)
             if prior is not None:
                 return prior
+            if charge.version != expected_version:
+                raise Conflict("stale_version")
             published = charge.publish()
             work.billing.save_charge(published)
             work.journal.audit(Audit(actor.id, "charge_published", id, now, actor.request_id))
-            remember(work.journal, actor, operation, key, id, published, now)
+            remember(work.journal, actor, operation, key, target, published, now)
         return published
 
     def charge_detail(self, actor: Actor, id: UUID) -> Charge:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             charge = get_charge(work, id)
             account = load_account(work.access, charge.account_id)
             specialist = require_billing_read(work.access, actor, account)
@@ -120,7 +123,7 @@ class BillingService:
         period: Period | None = None,
         status: ChargeStatus | None = None,
     ) -> tuple[Charge, ...]:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             account = load_account(work.access, account_id)
             specialist = require_billing_read(work.access, actor, account)
             return tuple(
@@ -188,12 +191,12 @@ class BillingService:
         return PaymentView.from_attempt(result)
 
     def payment_detail(self, actor: Actor, id: UUID) -> PaymentView:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             attempt = get_attempt(work, id)
             charge = get_charge(work, attempt.charge_id)
             account = load_account(work.access, charge.account_id)
             require_billing_read(work.access, actor, account)
-        return PaymentView.from_attempt(attempt)
+        return PaymentView.from_attempt(attempt.expire(self.clock.now()))
 
     def history(
         self,
@@ -202,14 +205,12 @@ class BillingService:
         period: Period | None = None,
         status: PaymentStatus | None = None,
     ) -> tuple[PaymentView, ...]:
-        with self.uow.transaction() as work:
+        with self.uow.transaction(snapshot=True) as work:
             account = load_account(work.access, account_id)
             require_billing_read(work.access, actor, account)
-            attempts = (
-                attempt
-                for attempt in work.billing.account_payments(account_id, period)
-                if status is None or attempt.status is status
-            )
+            now = self.clock.now()
+            visible = (a.expire(now) for a in work.billing.account_payments(account_id, period))
+            attempts = (a for a in visible if status is None or a.status is status)
             return tuple(
                 PaymentView.from_attempt(attempt)
                 for attempt in sorted(attempts, key=lambda a: (a.created_at, a.id), reverse=True)
