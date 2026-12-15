@@ -1,31 +1,20 @@
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from time import perf_counter
 from typing import Annotated, cast
 from uuid import uuid4
 
-import psycopg
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
 from hms.config import Settings
+from hms.infrastructure.database import build_engine, expected_revisions, schema_ready
 
 logger = logging.getLogger(__name__)
 REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
-
-
-def postgres_reachable(url: str) -> bool:
-    try:
-        with (
-            psycopg.connect(url, connect_timeout=2, options="-c statement_timeout=2000") as conn,
-            conn.cursor() as cursor,
-        ):
-            cursor.execute("SELECT 1")
-    except psycopg.Error:
-        return False
-    return True
 
 
 def get_settings(request: Request) -> Settings:
@@ -50,10 +39,21 @@ def problem(status: int, title: str, kind: str, request_id: str) -> JSONResponse
 def create_app(
     settings: Settings,
     *,
-    check_database: Callable[[str], bool] = postgres_reachable,
+    check_database: Callable[[str], bool] | None = None,
 ) -> FastAPI:
     development = settings.app_env == "development"
+    engine = build_engine(settings.database_url.get_secret_value())
+    revisions = expected_revisions()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            engine.dispose()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="HMS",
         version=settings.app_version,
         docs_url="/docs" if development else None,
@@ -61,6 +61,7 @@ def create_app(
         openapi_url="/openapi.json" if development else None,
     )
     app.state.settings = settings
+    app.state.engine = engine
 
     @app.middleware("http")
     async def record_request(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -101,7 +102,12 @@ def create_app(
         request: Request,
         config: Annotated[Settings, Depends(get_settings)],
     ) -> dict[str, str] | JSONResponse:
-        if not check_database(config.database_url.get_secret_value()):
+        available = (
+            check_database(config.database_url.get_secret_value())
+            if check_database is not None
+            else schema_ready(engine, revisions)
+        )
+        if not available:
             return problem(
                 503, "Service unavailable", "database-unavailable", request.state.request_id
             )

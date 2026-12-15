@@ -1,3 +1,5 @@
+x-database-url: &database-url postgresql://hms:hms-local@database:5432/hms
+
 services:
   database:
     image: postgres:17-alpine
@@ -12,20 +14,36 @@ services:
       interval: 3s
       timeout: 3s
       retries: 15
+  migrate:
+    image: hms-api:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: *database-url
+      APP_ENV: development
+      DEMO_ENABLED: "true"
+      DEMO_PASSWORD: "${COMPOSE_DEMO_PASSWORD:-hms-demo-local-only}"
+    command: ["sh", "-ec", "python -m hms.db upgrade && python -m hms.db seed"]
+    depends_on:
+      database:
+        condition: service_healthy
   api:
+    image: hms-api:local
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
       APP_ENV: development
-      APP_VERSION: "${APP_VERSION:-0.8.0}"
+      APP_VERSION: "${APP_VERSION:-0.9.0}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "8000"
-      DATABASE_URL: postgresql://hms:hms-local@database:5432/hms
+      DATABASE_URL: *database-url
+      DEMO_ENABLED: "true"
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"
     depends_on:
-      database:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 volumes:
   postgres-data:

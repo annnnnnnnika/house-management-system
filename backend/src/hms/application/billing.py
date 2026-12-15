@@ -207,9 +207,7 @@ class BillingService:
             require_billing_read(work.access, actor, account)
             attempts = (
                 attempt
-                for charge in work.billing.charges(account_id)
-                if period is None or charge.period == period
-                for attempt in work.billing.payments(charge.id)
+                for attempt in work.billing.account_payments(account_id, period)
                 if status is None or attempt.status is status
             )
             return tuple(

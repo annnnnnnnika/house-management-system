@@ -143,6 +143,10 @@ class MemoryStore:
     def payments(self, charge_id: UUID) -> tuple[Payment, ...]:
         return tuple(p for p in self.payments_by_id.values() if p.charge_id == charge_id)
 
+    def account_payments(self, account_id: UUID, period: Period | None) -> tuple[Payment, ...]:
+        ids = {c.id for c in self.charges(account_id) if period is None or c.period == period}
+        return tuple(p for p in self.payments_by_id.values() if p.charge_id in ids)
+
     def save_payment(self, payment: Payment) -> None:
         self.payments_by_id[payment.id] = payment
 

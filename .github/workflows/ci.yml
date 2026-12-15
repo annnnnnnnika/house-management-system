@@ -29,6 +29,22 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    env:
+      HMS_TEST_DATABASE_URL: postgresql://hms:hms-ci@127.0.0.1:5432/hms
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: hms
+          POSTGRES_USER: hms
+          POSTGRES_PASSWORD: hms-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hms -d hms"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
