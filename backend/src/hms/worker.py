@@ -12,15 +12,15 @@ from typing import Any
 from uuid import UUID
 
 import pika
-from hms.application.delivery import DELAYS, REPORT, Envelope, retry_delay
-from hms.infrastructure.cache import SummaryCache
-from hms.infrastructure.database import build_engine
-from hms.logging import configure_logging
 from redis.exceptions import RedisError
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from hms.application.delivery import DELAYS, REPORT, Envelope, retry_delay
+from hms.infrastructure.cache import SummaryCache
+from hms.infrastructure.database import build_engine
 from hms.infrastructure.delivery import Mailpit, codec, deliver, relay_one, temporary_smtp
+from hms.logging import configure_logging
 from hms.progress import pulse
 
 log = logging.getLogger("hms.worker")

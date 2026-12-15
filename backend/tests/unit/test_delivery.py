@@ -4,10 +4,10 @@ from unittest.mock import MagicMock, Mock, patch
 from uuid import uuid4
 
 import pytest
-from hms.application.delivery import Envelope
-from hms.infrastructure.cache import SummaryCache
 from redis.exceptions import RedisError
 
+from hms.application.delivery import Envelope
+from hms.infrastructure.cache import SummaryCache
 from hms.infrastructure.delivery import Mailpit, codec, deliver, relay_one
 from hms.progress import healthy, pulse
 from hms.worker import consume_one, quarantine_event, replay_head, temporary, topology
