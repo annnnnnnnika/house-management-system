@@ -17,6 +17,7 @@ def clear_settings_environment(monkeypatch: MonkeyPatch) -> None:
     for name in Settings.model_fields:
         monkeypatch.delenv(name.upper(), raising=False)
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SIGNING_SECRET", "test-signing-key-" + "0" * 32)
 
 
 @pytest.fixture

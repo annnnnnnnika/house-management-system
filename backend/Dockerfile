@@ -12,6 +12,7 @@ FROM python:3.13-slim
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+COPY openapi.yaml ./openapi.yaml
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["python", "-m", "hms.healthcheck"]

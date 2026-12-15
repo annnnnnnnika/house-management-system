@@ -3,13 +3,18 @@ import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from time import perf_counter
-from typing import Annotated, cast
+from typing import Annotated, Any, cast
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from sqlalchemy.engine import Engine
 from starlette.middleware.base import RequestResponseEndpoint
 
+from hms.api.contract import load_contract
+from hms.api.errors import add_handlers, problem
+from hms.api.routes import router
+from hms.api.runtime import runtime_for
 from hms.config import Settings
 from hms.infrastructure.database import build_engine, expected_revisions, schema_ready
 
@@ -21,28 +26,19 @@ def get_settings(request: Request) -> Settings:
     return cast(Settings, request.app.state.settings)
 
 
-def problem(status: int, title: str, kind: str, request_id: str) -> JSONResponse:
-    return JSONResponse(
-        {
-            "type": f"urn:hms:problem:{kind}",
-            "title": title,
-            "status": status,
-            "detail": title,
-            "instance": f"urn:hms:request:{request_id}",
-            "request_id": request_id,
-        },
-        status_code=status,
-        media_type="application/problem+json",
-    )
+class ContractApp(FastAPI):
+    def openapi(self) -> dict[str, Any]:
+        return load_contract()
 
 
 def create_app(
     settings: Settings,
     *,
     check_database: Callable[[str], bool] | None = None,
+    database_engine: Engine | None = None,
 ) -> FastAPI:
     development = settings.app_env == "development"
-    engine = build_engine(settings.database_url.get_secret_value())
+    engine = database_engine or build_engine(settings.database_url.get_secret_value())
     revisions = expected_revisions()
 
     @asynccontextmanager
@@ -52,7 +48,7 @@ def create_app(
         finally:
             engine.dispose()
 
-    app = FastAPI(
+    app = ContractApp(
         lifespan=lifespan,
         title="HMS",
         version=settings.app_version,
@@ -61,7 +57,9 @@ def create_app(
         openapi_url="/openapi.json" if development else None,
     )
     app.state.settings = settings
-    app.state.engine = engine
+    app.state.runtime = runtime_for(engine, settings)
+    add_handlers(app)
+    app.include_router(router)
 
     @app.middleware("http")
     async def record_request(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -72,9 +70,18 @@ def create_app(
         try:
             response = await call_next(request)
         except Exception:
-            response = problem(500, "Internal server error", "internal-error", request_id)
+            response = problem(500, "internal_error", request_id)
 
         response.headers["X-Request-Id"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path != "/docs":
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none'; frame-ancestors 'none'"
+            )
+        if request.url.path.startswith("/v1/"):
+            response.headers["Cache-Control"] = "no-store"
         fields = {
             "request_id": request_id,
             "method": request.method,
@@ -108,9 +115,7 @@ def create_app(
             else schema_ready(engine, revisions)
         )
         if not available:
-            return problem(
-                503, "Service unavailable", "database-unavailable", request.state.request_id
-            )
+            return problem(503, "database_unavailable", request.state.request_id)
         return {"status": "ready"}
 
     return app

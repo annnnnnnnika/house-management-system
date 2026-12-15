@@ -55,7 +55,10 @@ ON CONFLICT(id) DO UPDATE SET status=EXCLUDED.status,reason=EXCLUDED.reason,
 resolved_at=EXCLUDED.resolved_at,version=EXCLUDED.version
 """
 REPORT = "SELECT * FROM report WHERE id = :id"
-REPORTS = "SELECT * FROM report WHERE house_id = :house_id AND period = :period"
+REPORTS = """
+SELECT * FROM report WHERE house_id = :house_id
+AND (CAST(:period AS date) IS NULL OR period = CAST(:period AS date))
+"""
 EXPENSES = "SELECT * FROM expense WHERE report_id = ANY(:ids) ORDER BY report_id,position"
 REPORT_SAVE = """
 INSERT INTO report(id,house_id,period,revision,previous_report_id,replacement_reason,

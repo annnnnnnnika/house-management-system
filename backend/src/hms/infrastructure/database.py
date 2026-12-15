@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
@@ -85,3 +85,13 @@ class PgUnitOfWork:
             if state is None or str(state).startswith("08"):
                 raise StorageUnavailable("database_unavailable") from None
             raise StorageUnavailable("database_error") from None
+
+
+class BoundUnitOfWork:
+    def __init__(self, connection: Connection) -> None:
+        self.connection = connection
+
+    @contextmanager
+    def transaction(self) -> Iterator[Work]:
+        with self.connection.begin_nested():
+            yield PgStore(self.connection)
