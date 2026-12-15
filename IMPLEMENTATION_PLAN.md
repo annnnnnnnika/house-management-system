@@ -16,7 +16,7 @@
 | М05 | docs/architecture | М04 | 0.5.0 | Слито | [#5](https://github.com/annnnnnnnika/house-management-system/pull/5) |
 | М06 | docs/system-model | М05 | 0.6.0 | Слито | [#6](https://github.com/annnnnnnnika/house-management-system/pull/6) |
 | М07 | feature/service-foundation | М06 | 0.7.0 | Слито | [#8](https://github.com/annnnnnnnika/house-management-system/pull/8) |
-| М08 | feature/domain-services | М07 | 0.8.0 | На проверке | — |
+| М08 | feature/domain-services | М07 | 0.8.0 | Слито | [#9](https://github.com/annnnnnnnika/house-management-system/pull/9) |
 | М09 | feature/persistence | М08 | 0.9.0 | Запланировано | — |
 | М10 | feature/api | М09 | 0.10.0 | Запланировано | — |
 | М11 | chore/quality-gates | М10 | 0.11.0 | Запланировано | — |
@@ -48,17 +48,11 @@
 
 ## М07 · Запускаемый сервис
 
-Создать backend/src/hms, tests, pyproject.toml, uv.lock, .env.example, Dockerfile и compose.yaml. Ввести строгие настройки Pydantic, фабрику приложения, JSON-журнал, request_id, обработку исключений, /health, /ready и /version. Настроить uv, Ruff, mypy, pytest и CI. Документировать запуск и остановку без потери томов.
-
-**Приёмка.** Из чистого окружения запускается контейнер без root. GET /health даёт 200 и {"status":"ok"}. PORT=abc и PORT=70000 приводят к понятному отказу запуска. Журнал не содержит секретов. Покрытие src не ниже 70%, порог блокирует CI.
+[Сервер](docs/service.md) запускается с PostgreSQL через Docker Compose. Проверены настройки, журнал, живость и готовность. В CI прошли линтер, типизация, 13 тестов, сборка и запуск контейнеров.
 
 ## М08 · Доменные сервисы
 
-Реализовать конечную структуру domain, application, infrastructure и api сразу. Ввести Money, Period, Charge, Payment, Report, Invitation, политики доступа, сценарии FR-01–07. Использовать порты Repository, UnitOfWork, Clock и PaymentGateway с локальным симулятором. В тестах применять управляемое время и репозитории в памяти.
-
-В docs/design.md объяснить границы, выбор паттернов и риски тестируемости. Не создавать искусственную историю рефакторинга.
-
-**Приёмка.** Быстрые тесты без БД и сети проверяют границы денег, срока, повтор, отказ, запрет изменения публикации и права. Импорт domain не запускает приложение. Зафиксировать поведение публичных команд.
+[Прикладной слой](docs/design.md) выполняет команды доступа, начислений, демо-оплаты и публикаций. 36 тестов проверяют бизнес-правила, откат, границы импортов и словарь. Следующий этап подключает PostgreSQL и проверяет реальные транзакции.
 
 ## М09 · PostgreSQL и миграции
 
