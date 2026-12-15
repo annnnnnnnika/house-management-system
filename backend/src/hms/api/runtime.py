@@ -10,6 +10,7 @@ from hms.api.dependencies import Services, compose_services
 from hms.api.directory import Directory
 from hms.application.ports import Actor
 from hms.config import Settings
+from hms.infrastructure.cache import SummaryCache
 from hms.infrastructure.credentials import ArgonPasswords
 from hms.infrastructure.database import PgUnitOfWork
 
@@ -34,7 +35,12 @@ def runtime_for(engine: Engine, settings: Settings) -> ApiRuntime:
         settings,
         auth,
         passwords,
-        Directory(engine),
+        Directory(
+            engine,
+            SummaryCache(settings.valkey_url.get_secret_value(), settings.summary_ttl)
+            if settings.valkey_url
+            else None,
+        ),
         compose_services(PgUnitOfWork(engine), passwords, demo_enabled=settings.demo_enabled),
     )
 

@@ -16,3 +16,23 @@ GRANT SELECT, INSERT, UPDATE ON membership, invitation, charge, payment,
 GRANT SELECT, INSERT, DELETE ON charge_line, expense TO hms_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON login_limit TO hms_api;
 GRANT INSERT ON audit_log, outbox TO hms_api;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hms_relay') THEN
+        CREATE ROLE hms_relay LOGIN PASSWORD 'relay-local-only';
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hms_worker') THEN
+        CREATE ROLE hms_worker LOGIN PASSWORD 'worker-local-only';
+    END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO hms_relay, hms_worker;
+GRANT SELECT, UPDATE (delivered_at) ON outbox TO hms_relay;
+GRANT SELECT ON outbox TO hms_worker;
+GRANT SELECT, INSERT, UPDATE (status) ON inbox TO hms_worker;
+GRANT SELECT (id,email,active) ON app_user TO hms_worker;
+GRANT SELECT (user_id,account_id,created_at,revoked_at) ON membership TO hms_worker;
+GRANT SELECT (id,house_id,closed_at) ON account TO hms_worker;
+GRANT SELECT (id,account_id,version) ON charge TO hms_worker;
+GRANT SELECT (id,actor_id,charge_id,status) ON payment TO hms_worker;
+GRANT SELECT (id,house_id,status,version) ON report TO hms_worker;

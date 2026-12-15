@@ -134,9 +134,11 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8000/health
           curl --fail --silent --show-error http://127.0.0.1:8000/ready
           docker compose exec -T api python -c "import os, shutil; assert os.getuid() != 0; assert shutil.which('uv') is None; assert shutil.which('pytest') is None"
+      - name: Check asynchronous delivery and dependency outages
+        run: HMS_DISPOSABLE_COMPOSE=1 python3 scripts/check-delivery.py
       - name: Show Compose logs on failure
         if: failure()
-        run: docker compose logs --no-color database migrate grants expiry api
+        run: docker compose logs --no-color database migrate grants expiry api worker relay broker valkey mailpit
       - name: Stop Compose
         if: always()
         run: docker compose down --volumes
