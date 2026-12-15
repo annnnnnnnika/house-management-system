@@ -6,26 +6,22 @@ import signal
 import sys
 from datetime import UTC, datetime
 from functools import partial
-from smtplib import (
-    SMTPException,
-    SMTPRecipientsRefused,
-    SMTPResponseException,
-    SMTPServerDisconnected,
-)
+from smtplib import SMTPException
 from threading import Event
 from typing import Any
 from uuid import UUID
 
 import pika
+from hms.application.delivery import DELAYS, REPORT, Envelope, retry_delay
+from hms.infrastructure.cache import SummaryCache
+from hms.infrastructure.database import build_engine
+from hms.logging import configure_logging
 from redis.exceptions import RedisError
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from hms.application.delivery import DELAYS, REPORT, Envelope, retry_delay
-from hms.infrastructure.cache import SummaryCache
-from hms.infrastructure.database import build_engine
-from hms.infrastructure.delivery import Mailpit, codec, deliver, relay_one
-from hms.logging import configure_logging
+from hms.infrastructure.delivery import Mailpit, codec, deliver, relay_one, temporary_smtp
+from hms.progress import pulse
 
 log = logging.getLogger("hms.worker")
 TOPIC = "hms.events"
@@ -34,6 +30,7 @@ QUEUES = ("notify", "invalidate")
 
 def topology(ch: Any) -> None:
     ch.exchange_declare(exchange=TOPIC, exchange_type="topic", durable=True)
+    ch.queue_declare("relay.dlq", durable=True, arguments={"x-queue-type": "quorum"})
     for queue in QUEUES:
         ch.queue_declare(
             queue,
@@ -73,12 +70,8 @@ def publish(ch: Any, exchange: str, key: str, body: bytes, headers: dict[str, An
 
 
 def temporary(exc: Exception) -> bool:
-    if isinstance(exc, SMTPRecipientsRefused):
-        return any(400 <= code < 500 for code, _ in exc.recipients.values())
-    if isinstance(exc, SMTPResponseException):
-        return 400 <= exc.smtp_code < 500
     if isinstance(exc, SMTPException):
-        return isinstance(exc, SMTPServerDisconnected)
+        return temporary_smtp(exc)
     return isinstance(exc, (OSError, SQLAlchemyError, RedisError))
 
 
@@ -97,7 +90,7 @@ def consume_one(ch: Any, queue: str, engine: Engine, mail: Mailpit, cache: Summa
             event,
             mail,
             cache,
-            lambda: ch.connection.process_data_events(time_limit=0),
+            partial(keep_alive, ch),
         )
     except pika.exceptions.AMQPError:
         raise
@@ -123,6 +116,16 @@ def consume_one(ch: Any, queue: str, engine: Engine, mail: Mailpit, cache: Summa
 
 def send_event(channel: Any, evt: Envelope) -> None:
     publish(channel, TOPIC, evt.event_type, codec.dump_json(evt), {})
+
+
+def quarantine_event(channel: Any, event_id: UUID) -> None:
+    publish(channel, "", "relay.dlq", str(event_id).encode(), {"error": "invalid_envelope"})
+    log.warning("invalid_envelope", extra={"request_id": str(event_id), "route": "relay.dlq"})
+
+
+def keep_alive(channel: Any) -> None:
+    channel.connection.process_data_events(time_limit=0)
+    pulse()
 
 
 def replay_head(ch: Any, queue: str, expected: UUID) -> None:
@@ -161,13 +164,17 @@ def main() -> None:
         mail = Mailpit(os.environ["SMTP_HOST"], int(os.environ["SMTP_PORT"]))
         cache = SummaryCache(os.environ["VALKEY_URL"])
     while not stopped.is_set():
+        pulse()
         try:
             with pika.BlockingConnection(params) as connection:
                 ch = connection.channel()
                 topology(ch)
                 while not stopped.is_set():
+                    pulse()
                     if mode == "relay":
-                        busy = relay_one(engine, partial(send_event, ch))
+                        busy = relay_one(
+                            engine, partial(send_event, ch), partial(quarantine_event, ch)
+                        )
                     else:
                         busy = False
                         for queue in QUEUES:

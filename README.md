@@ -62,7 +62,7 @@ flowchart TD
 
 ## Технологии и окружение
 
-Для интерфейса выбраны React, TypeScript, Vite и Ant Design. Сервер на FastAPI будет работать с PostgreSQL через SQLAlchemy и Alembic. Для очередей и кеша предусмотрены RabbitMQ и Valkey.
+Для интерфейса выбраны React, TypeScript, Vite и Ant Design. Сервер на FastAPI работает с PostgreSQL через SQLAlchemy. Alembic управляет миграциями, RabbitMQ доставляет события, Valkey кеширует сводки расходов.
 
 Локальная демонстрация рассчитана на два вымышленных дома в Омске под управлением УК и ТСЖ. Время операций отображается в часовом поясе `Asia/Omsk`.
 
