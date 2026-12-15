@@ -26,3 +26,9 @@ __pycache__/
 *.log
 tmp/
 *.dump
+.coverage
+.coverage.*
+backend/.pytest-tmp/
+backend/pytest-of-*/
+backend/mutants/
+.schemathesis/

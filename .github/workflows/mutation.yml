@@ -1,0 +1,28 @@
+name: Verify billing mutations
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.15'
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: sh scripts/check-mutation.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: billing-mutation-results
+          path: backend/mutants/mutmut-cicd-stats.json
+          if-no-files-found: warn

@@ -6,23 +6,23 @@
 
 | Требование | Приоритет | Источник | Критерии | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|---|---|
-| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py), [выборки](../backend/src/hms/api/directory.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py), [истечение](../backend/src/hms/expiry.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
-| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py), [выборки](../backend/src/hms/api/directory.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py), [выборки](../backend/src/hms/api/directory.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py), [истечение](../backend/src/hms/expiry.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py), [выборки](../backend/src/hms/api/directory.py) | [Домен](../backend/tests/unit/test_domain.py), [HTTP](../backend/tests/integration/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
 
 ## Требования к качеству
 
 | Требование | Источник | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|
-| NFR-01 | S-05, BR-01 | [ADR 0002](adr/0002-backend-language.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
-| NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | [Сеансы](../backend/src/hms/api/auth.py) | [HTTP](../backend/tests/test_http_api.py) | Проверены срок, вид токена и отзыв refresh |
-| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | [Права](../backend/src/hms/application/security.py) | [HTTP](../backend/tests/test_http_api.py) | Проверены чужой счёт и отзыв доступа. Кеширование впереди. |
-| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | [ADR 0006](adr/0006-data-access.md) | [Хранилище](../backend/tests/test_postgres.py) | Проверено для PostgreSQL. Доставка RabbitMQ впереди. |
-| NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | [CI](../.github/workflows/ci.yml) и [сервер](service.md) | Ruff, mypy, pytest и сборка Compose | Порог длительности подлежит замеру |
+| NFR-01 | S-05, BR-01 | [ADR 0002](adr/0002-backend-language.md), [ADR 0005](adr/0005-cache-published-reports.md) | [k6](../backend/tests/load/smoke.js) | [Метрики](testing/metrics.md#нагрузка-nfr-01) | См. результаты базового и увеличенного объёмов |
+| NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | [Сеансы](../backend/src/hms/api/auth.py) | [HTTP](../backend/tests/integration/test_http_api.py) | Проверены срок, вид токена и отзыв refresh |
+| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | [Права](../backend/src/hms/application/security.py) | [HTTP](../backend/tests/integration/test_http_api.py) | Проверены чужой счёт и отзыв доступа. Кеширование впереди. |
+| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | [ADR 0006](adr/0006-data-access.md) | [Хранилище](../backend/tests/integration/test_postgres.py) | Проверено для PostgreSQL. Доставка RabbitMQ впереди. |
+| NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | [CI](../.github/workflows/ci.yml) и [сервер](service.md) | Ruff, mypy, pytest и сборка Compose | [Серверный замер](testing/metrics.md#время-обратной-связи-nfr-05). Веб-набор будет добавлен при поставке кабинета. |
 | NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
 ## Проектирование ресурсов
@@ -39,20 +39,43 @@
 
 ## HTTP-адаптер
 
-FR-01–07 доступны через [маршруты FastAPI](../backend/src/hms/api/routes.py) и описаны в [OpenAPI](../openapi.yaml). [HTTP-тесты](../backend/tests/test_http_api.py) проверяют вход, ротацию, чужие ресурсы, повтор оплаты, ревизии и курсоры. Приёмка интерфейса и замер p95 остаются отдельными проверками.
+FR-01–07 доступны через [маршруты FastAPI](../backend/src/hms/api/routes.py) и описаны в [OpenAPI](../openapi.yaml). [HTTP-тесты](../backend/tests/integration/test_http_api.py) проверяют вход, ротацию, чужие ресурсы, повтор оплаты, ревизии и курсоры. Приёмка интерфейса и замер p95 остаются отдельными проверками.
 
 ## Постоянное хранилище
 
-Для FR-02 и FR-04 подключены [репозитории PostgreSQL](../backend/src/hms/infrastructure/store.py). [Интеграционные тесты](../backend/tests/test_postgres.py) проверяют миграции, повтор seed и гонку оплаты. NFR-04 проверен на уровне PostgreSQL и пересоздания пула. Доставка RabbitMQ остаётся отдельной проверкой.
+Для FR-02 и FR-04 подключены [репозитории PostgreSQL](../backend/src/hms/infrastructure/store.py). [Интеграционные тесты](../backend/tests/integration/test_postgres.py) проверяют миграции, повтор seed и гонку оплаты. NFR-04 проверен на уровне PostgreSQL и пересоздания пула. Доставка RabbitMQ остаётся отдельной проверкой.
 
 ## Уточнения модели
 
 - FR-03.4 и FR-04.4 уточнены после [моделирования событий](domain/event-storming.md). Ревизия проверяет актуальность предшественника. Истечение попытки фиксируется как отказ с причиной.
 - FR-07.2 и FR-01.3 опираются на границу Account. См. [агрегаты](domain/aggregates.md).
 
-## Критерии без проверок
+## Доказательства по критериям Must
 
-Прикладные правила FR-01–07 проверяются без HTTP и постоянной БД. Проверки полного сценария и атрибутов качества ожидают реализации адаптеров и интерфейса. BR-01 и BR-02 ожидают контрольного замера. Проверка связей документов не засчитывается как проверка поведения приложения.
+Пути в таблице отсчитываются от `backend/`. CI сверяет каждый идентификатор
+с [требованиями](requirements.md) и отчётом JUnit. Для параметризованного
+теста должны пройти все случаи. Таблица подтверждает серверную часть критерия.
+Выбор периода и счёта в интерфейсе, пустые состояния и навигация проверяются
+при поставке веб-кабинета.
+
+| Критерий | Тесты |
+|---|---|
+| FR-01.1 | `tests/unit/test_domain.py::test_registration_normalizes_email_without_granting_rights`, `tests/unit/test_domain.py::test_reissuing_and_redeeming_invitation_never_exposes_clear_code_in_storage` |
+| FR-01.2 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http` |
+| FR-01.3 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/unit/test_domain.py::test_invitation_expiry_is_exclusive` |
+| FR-01.4 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/unit/test_domain.py::test_reissuing_and_redeeming_invitation_never_exposes_clear_code_in_storage`, `tests/unit/test_domain.py::test_registration_rejects_password_length` |
+| FR-02.1 | `tests/integration/test_http_api.py::test_charge_summary_and_detail_match_resident_requirements` |
+| FR-02.2 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http` |
+| FR-02.3 | `tests/integration/test_http_api.py::test_charge_summary_and_detail_match_resident_requirements`, `tests/unit/test_domain.py::test_charge_checks_scope_duplicate_period_and_immutable_lines` |
+| FR-02.4 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_http_api.py::test_charge_summary_and_detail_match_resident_requirements` |
+| FR-03.1 | `tests/unit/test_domain.py::test_only_current_report_is_visible_and_competing_revision_is_rejected`, `tests/integration/test_http_api.py::test_reports_announcements_and_cursor_scope` |
+| FR-03.2 | `tests/unit/test_domain.py::test_report_preserves_exact_total_and_limits_publishing`, `tests/integration/test_http_api.py::test_reports_announcements_and_cursor_scope` |
+| FR-03.3 | `tests/unit/test_domain.py::test_report_preserves_exact_total_and_limits_publishing`, `tests/unit/test_domain.py::test_only_current_report_is_visible_and_competing_revision_is_rejected` |
+| FR-03.4 | `tests/unit/test_domain.py::test_only_current_report_is_visible_and_competing_revision_is_rejected` |
+| FR-04.1 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_http_api.py::test_charge_summary_and_detail_match_resident_requirements` |
+| FR-04.2 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http` |
+| FR-04.3 | `tests/e2e/test_resident_journey.py::test_invitation_charge_and_payment_through_http`, `tests/integration/test_postgres.py::test_parallel_payments_serialize_across_postgres_connections` |
+| FR-04.4 | `tests/unit/test_domain.py::test_decline_and_expiry_keep_balance_and_allow_new_attempt`, `tests/integration/test_http_api.py::test_expiry_visible_before_sweep_and_committed_once` |
 
 ## Обратная сверка
 

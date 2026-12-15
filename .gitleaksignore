@@ -1,0 +1,2 @@
+# Historical deterministic signing fixture for the isolated HTTP test app.
+5aa0557f0171ca86818a39f4df3a322d7bcd6e99:backend/tests/test_http_api.py:generic-api-key:17
