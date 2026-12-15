@@ -1,0 +1,19 @@
+# Overlay for local runs of an immutable server image. No builds or version overrides.
+x-server: &server
+  build: !reset null
+  image: ${HMS_IMAGE:?Set HMS_IMAGE to a repository@sha256 digest}
+  pull_policy: never
+  mem_limit: 512m
+  cpus: 1.0
+
+services:
+  migrate:
+    <<: *server
+  api:
+    <<: *server
+  expiry:
+    <<: *server
+  relay:
+    <<: *server
+  worker:
+    <<: *server
