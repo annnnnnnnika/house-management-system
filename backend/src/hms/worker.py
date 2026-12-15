@@ -27,7 +27,7 @@ from hms.infrastructure.database import build_engine
 from hms.infrastructure.delivery import Mailpit, codec, deliver, relay_one
 from hms.logging import configure_logging
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("hms.worker")
 TOPIC = "hms.events"
 QUEUES = ("notify", "invalidate")
 
