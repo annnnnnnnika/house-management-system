@@ -1,4 +1,5 @@
 **
+!openapi.yaml
 !backend/
 !backend/pyproject.toml
 !backend/uv.lock

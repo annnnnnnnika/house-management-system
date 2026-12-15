@@ -247,9 +247,13 @@ class PgStore:
         row = self._one(sql.REPORT, id=id)
         return self._reports([row])[0] if row else None
 
-    def reports(self, house_id: UUID, period: Period) -> tuple[Report, ...]:
+    def reports(self, house_id: UUID, period: Period | None) -> tuple[Report, ...]:
         return self._reports(
-            self._rows(sql.REPORTS, house_id=house_id, period=date(period.year, period.month, 1))
+            self._rows(
+                sql.REPORTS,
+                house_id=house_id,
+                period=date(period.year, period.month, 1) if period else None,
+            )
         )
 
     def save_report(self, report: Report) -> None:

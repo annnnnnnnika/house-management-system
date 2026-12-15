@@ -153,9 +153,11 @@ class MemoryStore:
     def report(self, id: UUID) -> Report | None:
         return self.reports_by_id.get(id)
 
-    def reports(self, house_id: UUID, period: Period) -> tuple[Report, ...]:
+    def reports(self, house_id: UUID, period: Period | None) -> tuple[Report, ...]:
         return tuple(
-            r for r in self.reports_by_id.values() if r.house_id == house_id and r.period == period
+            r
+            for r in self.reports_by_id.values()
+            if r.house_id == house_id and (period is None or r.period == period)
         )
 
     def save_report(self, report: Report) -> None:

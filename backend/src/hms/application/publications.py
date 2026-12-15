@@ -111,7 +111,9 @@ class PublicationService:
                 raise HiddenResource("report_not_found")
         return report
 
-    def list_reports(self, actor: Actor, house_id: UUID, period: Period) -> tuple[Report, ...]:
+    def list_reports(
+        self, actor: Actor, house_id: UUID, period: Period | None
+    ) -> tuple[Report, ...]:
         with self.uow.transaction() as work:
             representative = require_publication_read(work.access, actor, house_id)
             return tuple(
@@ -121,7 +123,7 @@ class PublicationService:
                         for report in work.publications.reports(house_id, period)
                         if representative or report.status is ReportStatus.PUBLISHED
                     ),
-                    key=lambda r: r.revision,
+                    key=lambda r: (r.period, r.revision, r.id),
                     reverse=True,
                 )
             )

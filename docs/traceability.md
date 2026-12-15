@@ -6,22 +6,22 @@
 
 | Требование | Приоритет | Источник | Критерии | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|---|---|
-| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | [publications](../backend/src/hms/application/publications.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | [publications](../backend/src/hms/application/publications.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
-| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Доменные тесты](../backend/tests/test_domain.py) | Доменный уровень. HTTP и PostgreSQL ожидаются. |
+| FR-01 | Must | S-01, NFR-03 | FR-01.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-02 | Must | S-01, BR-01 | FR-02.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-03 | Must | S-02, BR-02 | FR-03.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0005](adr/0005-cache-published-reports.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-04 | Must | S-01, S-03, C-01 | FR-04.1–4 | [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-05 | Should | S-03, FR-04 | FR-05.1–4 | [ADR 0002](adr/0002-backend-language.md), [ADR 0003](adr/0003-architecture-style.md) | [billing](../backend/src/hms/application/billing.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-06 | Should | S-02 | FR-06.1–4 | [ADR 0003](adr/0003-architecture-style.md), [ADR 0004](adr/0004-authentication-strategy.md) | [publications](../backend/src/hms/application/publications.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
+| FR-07 | Should | S-02, FR-01 | FR-07.1–4 | [ADR 0004](adr/0004-authentication-strategy.md) | [access](../backend/src/hms/application/access.py) | [Домен](../backend/tests/test_domain.py), [HTTP](../backend/tests/test_http_api.py) | Доступно в API v1. Проверка интерфейса впереди. |
 
 ## Требования к качеству
 
 | Требование | Источник | Решение | Код | Проверка | Результат |
 |---|---|---|---|---|---|
 | NFR-01 | S-05, BR-01 | [ADR 0002](adr/0002-backend-language.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
-| NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | — | — | Ожидается |
-| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | — | — | Ожидается |
-| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | — | — | Ожидается |
+| NFR-02 | S-05, S-01 | [ADR 0004](adr/0004-authentication-strategy.md) | [Сеансы](../backend/src/hms/api/auth.py) | [HTTP](../backend/tests/test_http_api.py) | Проверены срок, вид токена и отзыв refresh |
+| NFR-03 | S-01, S-04 | [ADR 0004](adr/0004-authentication-strategy.md), [ADR 0005](adr/0005-cache-published-reports.md) | [Права](../backend/src/hms/application/security.py) | [HTTP](../backend/tests/test_http_api.py) | Проверены чужой счёт и отзыв доступа. Кеширование впереди. |
+| NFR-04 | S-03, S-05 | [ADR 0003](adr/0003-architecture-style.md) | [ADR 0006](adr/0006-data-access.md) | [Хранилище](../backend/tests/test_postgres.py) | Проверено для PostgreSQL. Доставка RabbitMQ впереди. |
 | NFR-05 | S-06 | [ADR 0001](adr/0001-record-architecture-decisions.md), [ADR 0002](adr/0002-backend-language.md) | [CI](../.github/workflows/ci.yml) и [сервер](service.md) | Ruff, mypy, pytest и сборка Compose | Порог длительности подлежит замеру |
 | NFR-06 | S-01, BR-01 | [Обзор](architecture.md) | — | — | Ожидается |
 
@@ -36,6 +36,10 @@
 | FR-06 | [Модель публикаций](architecture/data/publications.md), announcements и archive |
 
 См. [каталог операций](api/resources.md) для связи по каждому FR. Колонки кода и результата заполняются после реализации.
+
+## HTTP-адаптер
+
+FR-01–07 доступны через [маршруты FastAPI](../backend/src/hms/api/routes.py) и описаны в [OpenAPI](../openapi.yaml). [HTTP-тесты](../backend/tests/test_http_api.py) проверяют вход, ротацию, чужие ресурсы, повтор оплаты, ревизии и курсоры. Приёмка интерфейса и замер p95 остаются отдельными проверками.
 
 ## Постоянное хранилище
 
