@@ -225,7 +225,8 @@ class Directory:
                 for r in rows
                 if r["status"] == "published"
             }
-            totals = self.cache.totals(keys) if self.cache else {}
+            cached = self.cache.totals(keys) if self.cache else None
+            totals = cached or {}
             missing = [r["id"] for r in rows if r["id"] not in totals]
             if missing:
                 query = text(
@@ -233,7 +234,7 @@ class Directory:
                     "WHERE report_id=ANY(:ids) GROUP BY report_id"
                 )
                 totals.update({id: total for id, total in conn.execute(query, {"ids": missing})})
-                if self.cache:
+                if self.cache and cached is not None:
                     self.cache.store(
                         {keys[id]: totals[id] for id in missing if id in keys and id in totals}
                     )

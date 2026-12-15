@@ -18,8 +18,10 @@ def test_cache_miss_and_invalidation_failure() -> None:
     with patch.object(cache, "client") as client:
         client.mget.return_value = [b"12"]
         assert cache.totals({id: "a"}) == {id: 12}
-        client.mget.side_effect = RedisError
+        client.mget.return_value = [None]
         assert cache.totals({id: "a"}) == {}
+        client.mget.side_effect = RedisError
+        assert cache.totals({id: "a"}) is None
         client.pipeline.side_effect = RedisError
         cache.store({"a": 12})
         client.delete.side_effect = RedisError

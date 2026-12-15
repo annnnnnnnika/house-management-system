@@ -26,6 +26,7 @@ services:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8025:8025"]
   relay:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build: &server-build
       context: .
@@ -43,6 +44,7 @@ services:
       broker:
         condition: service_started
   worker:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build: *server-build
     command: ["python", "-m", "hms.worker", "consume"]
@@ -100,6 +102,7 @@ services:
       migrate:
         condition: service_completed_successfully
   expiry:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build:
       context: .
@@ -115,6 +118,7 @@ services:
       grants:
         condition: service_completed_successfully
   api:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build:
       context: .
