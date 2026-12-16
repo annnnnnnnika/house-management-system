@@ -7,12 +7,13 @@ from uuid import UUID, uuid4
 from hms.application.idempotency import remember, replay
 from hms.application.ports import Actor, Audit, Clock, Event, IdFactory, UnitOfWork, Work
 from hms.application.security import (
+    is_member,
     load_account,
     require_billing_read,
     require_member,
     require_role,
 )
-from hms.domain.access import Role
+from hms.domain.access import Account, Role
 from hms.domain.billing import (
     Charge,
     ChargeLine,
@@ -47,9 +48,10 @@ class PaymentView:
     created_at: datetime
     status: PaymentStatus
     reason: str | None
+    can_simulate: bool
 
     @classmethod
-    def from_attempt(cls, attempt: Payment) -> PaymentView:
+    def from_attempt(cls, attempt: Payment, *, simulator: UUID | None = None) -> PaymentView:
         return cls(
             attempt.id,
             attempt.charge_id,
@@ -57,6 +59,7 @@ class PaymentView:
             attempt.created_at,
             attempt.status,
             attempt.reason,
+            attempt.status is PaymentStatus.PENDING and attempt.actor_id == simulator,
         )
 
 
@@ -156,7 +159,7 @@ class BillingService:
             now = self.clock.now()
             prior = replay(work.journal, actor, operation, key, charge_id, now, Payment)
             if prior is not None:
-                return PaymentView.from_attempt(prior)
+                return PaymentView.from_attempt(prior, simulator=actor.id)
             pending = work.billing.pending_payment(charge_id, lock=True)
             if pending is not None:
                 expired = pending.expire(now)
@@ -166,7 +169,7 @@ class BillingService:
             payment = charge.start_payment(self.ids(), actor.id, now)
             work.billing.save_payment(payment)
             remember(work.journal, actor, operation, key, charge_id, payment, now)
-        return PaymentView.from_attempt(payment)
+        return PaymentView.from_attempt(payment, simulator=actor.id)
 
     def simulate(self, actor: Actor, id: UUID, outcome: PaymentOutcome) -> PaymentView:
         if not self.demo_enabled:
@@ -199,8 +202,14 @@ class BillingService:
             attempt = get_attempt(work, id)
             charge = get_charge(work, attempt.charge_id)
             account = load_account(work.access, charge.account_id)
-            require_billing_read(work.access, actor, account)
-        return PaymentView.from_attempt(attempt.expire(self.clock.now()))
+            simulator = self._simulator(work, actor, account)
+        return PaymentView.from_attempt(attempt.expire(self.clock.now()), simulator=simulator)
+
+    def _simulator(self, work: Work, actor: Actor, account: Account) -> UUID | None:
+        specialist = require_billing_read(work.access, actor, account)
+        if self.demo_enabled and (not specialist or is_member(work.access, actor, account.id)):
+            return actor.id
+        return None
 
     def history(
         self,
@@ -211,12 +220,12 @@ class BillingService:
     ) -> tuple[PaymentView, ...]:
         with self.uow.transaction(snapshot=True) as work:
             account = load_account(work.access, account_id)
-            require_billing_read(work.access, actor, account)
+            simulator = self._simulator(work, actor, account)
             now = self.clock.now()
             visible = (a.expire(now) for a in work.billing.account_payments(account_id, period))
             attempts = (a for a in visible if status is None or a.status is status)
             return tuple(
-                PaymentView.from_attempt(attempt)
+                PaymentView.from_attempt(attempt, simulator=simulator)
                 for attempt in sorted(attempts, key=lambda a: (a.created_at, a.id), reverse=True)
             )
 

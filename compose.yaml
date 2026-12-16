@@ -101,7 +101,7 @@ services:
     environment:
       DATABASE_URL: *database-url
       SIGNING_SECRET: "${HMS_SIGNING_SECRET:-hms-local-dev-signing-key-not-for-deployment}"
-      PUBLIC_ORIGIN: "${HMS_PUBLIC_ORIGIN:-http://localhost:8000}"
+      PUBLIC_ORIGIN: "${HMS_PUBLIC_ORIGIN:-http://localhost:${PORT:-8000}}"
       APP_ENV: development
       DEMO_ENABLED: "true"
       DEMO_PASSWORD: "${COMPOSE_DEMO_PASSWORD:-hms-demo-local-only}"
@@ -147,7 +147,7 @@ services:
       PORT: "8000"
       DATABASE_URL: *runtime-url
       SIGNING_SECRET: "${HMS_SIGNING_SECRET:-hms-local-dev-signing-key-not-for-deployment}"
-      PUBLIC_ORIGIN: "${HMS_PUBLIC_ORIGIN:-http://localhost:8000}"
+      PUBLIC_ORIGIN: "${HMS_PUBLIC_ORIGIN:-http://localhost:${PORT:-8000}}"
       DEMO_ENABLED: "true"
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"

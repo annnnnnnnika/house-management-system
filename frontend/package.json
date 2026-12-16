@@ -1,0 +1,17 @@
+{
+  "name": "hms-web",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "test": "node generate.mjs --check && tsc --noEmit && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "yaml": "2.9.0"
+  }
+}

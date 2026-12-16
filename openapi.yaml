@@ -968,6 +968,7 @@ paths:
                 amount_minor: 125000
                 created_at: '2025-02-01T04:30:00Z'
                 status: pending
+                can_simulate: true
                 reason: null
         '400':
           $ref: '#/components/responses/Error400'
@@ -1032,6 +1033,7 @@ paths:
                 amount_minor: 125000
                 created_at: '2025-02-01T04:30:00Z'
                 status: pending
+                can_simulate: true
                 reason: null
         '401':
           $ref: '#/components/responses/Error401'
@@ -1079,6 +1081,7 @@ paths:
                   amount_minor: 125000
                   created_at: '2025-02-01T04:30:00Z'
                   status: pending
+                  can_simulate: true
                   reason: null
                 next_cursor: null
         '401':
@@ -1156,7 +1159,8 @@ paths:
                 charge_id: 10000000-0000-4000-8000-000000000001
                 amount_minor: 125000
                 created_at: '2025-02-01T04:30:00Z'
-                status: pending
+                status: succeeded
+                can_simulate: false
                 reason: null
         '400':
           $ref: '#/components/responses/Error400'
@@ -2438,6 +2442,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        can_simulate:
+          type: boolean
+          description: Доступность симуляции инициатору на момент формирования ответа
+          example: true
         id:
           type: string
           example: 10000000-0000-4000-8000-000000000001
@@ -2478,6 +2486,7 @@ components:
       - created_at
       - status
       - reason
+      - can_simulate
     PaymentOutcome:
       type: object
       additionalProperties: false
