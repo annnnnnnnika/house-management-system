@@ -3,10 +3,17 @@
 import logging
 from collections.abc import Callable
 from email.message import EmailMessage
-from smtplib import SMTP
+from smtplib import (
+    SMTP,
+    SMTPException,
+    SMTPRecipientsRefused,
+    SMTPResponseException,
+    SMTPServerDisconnected,
+)
 from uuid import UUID, uuid4
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
+from pydantic_core import PydanticSerializationError
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
@@ -42,15 +49,32 @@ PAYER = (
 )
 
 
-def relay_one(engine: Engine, publish: Callable[[Envelope], None]) -> bool:
+def relay_one(
+    engine: Engine,
+    publish: Callable[[Envelope], None],
+    quarantine: Callable[[UUID], None] | None = None,
+) -> bool:
     with engine.begin() as conn:
         row = conn.execute(NEXT).mappings().first()
         if row is None:
             return False
-        event = codec.validate_python(dict(row))
-        publish(event)
-        conn.execute(text("UPDATE outbox SET delivered_at=now() WHERE id=:id"), {"id": event.id})
+        try:
+            event = codec.validate_python(dict(row))
+            publish(event)
+        except (ValidationError, PydanticSerializationError):
+            if quarantine is None:
+                raise
+            quarantine(row["id"])
+        conn.execute(text("UPDATE outbox SET delivered_at=now() WHERE id=:id"), {"id": row["id"]})
     return True
+
+
+def temporary_smtp(exc: SMTPException) -> bool:
+    if isinstance(exc, SMTPRecipientsRefused):
+        return any(400 <= code < 500 for code, _ in exc.recipients.values())
+    if isinstance(exc, SMTPResponseException):
+        return 400 <= exc.smtp_code < 500
+    return isinstance(exc, SMTPServerDisconnected)
 
 
 class Mailpit:
@@ -64,7 +88,7 @@ class Mailpit:
         msg["To"] = address
         msg["Message-ID"] = f"<{event.id}.{user}@hms.example>"
         msg["Subject"] = SUBJECTS[event.event_type]
-        msg.set_content("Подробности доступны в личном кабинете HMS.")
+        msg.set_content("???????? ?????? ? ???? ??????? HMS.")
         with SMTP(self.host, self.port, timeout=3) as smtp:
             smtp.send_message(msg)
 
@@ -126,6 +150,7 @@ def deliver(
         users = conn.scalars(text("SELECT DISTINCT u.id" + query + " ORDER BY u.id"), args).all()
         if not users:
             ignore(conn, marker)
+        failure: SMTPException | None = None
         for user in users:
             heartbeat()
             # Separate commits preserve delivery progress across partial SMTP failures.
@@ -137,6 +162,14 @@ def deliver(
                     text("SELECT u.email" + query + " AND u.id=:user"), {**args, "user": user}
                 )
                 if address:
-                    mail.send(event, user, address)
+                    try:
+                        mail.send(event, user, address)
+                    except (SMTPRecipientsRefused, SMTPResponseException) as exc:
+                        # Keep this recipient eligible for replay. Finish the other deliveries.
+                        recipient.rollback()
+                        if failure is None or temporary_smtp(exc):
+                            failure = exc
                 else:
                     ignore(recipient, mark)
+        if failure is not None:
+            raise failure
