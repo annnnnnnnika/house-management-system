@@ -12,6 +12,12 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("главная, доступность и выбор счёта", async ({ page }) => {
+    const receipt = page.getByRole("button", { name: "Квитанция" })
+    await receipt.focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(receipt).toBeFocused()
     await page.evaluate(readFileSync("node_modules/axe-core/axe.min.js", "utf8"))
     for (const width of [1440, 1024, 840, 650, 430, 390, 360]) {
         await page.setViewportSize({ width, height: 844 })

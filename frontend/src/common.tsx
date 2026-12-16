@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Button, Input, Modal, Spin } from "antd"
 import { message, command, decode, session, cache } from "./api/client"
 import { UserSummary, Membership } from "./api/schemas"
@@ -39,6 +39,13 @@ export function Dialog({
     close: () => void
     children: ReactNode
 }) {
+    // The parent unmounts the dialog immediately, before the close animation finishes.
+    const [trigger] = useState(() => document.activeElement)
+    useEffect(() => {
+        return () => {
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+        }
+    }, [trigger])
     return (
         <Modal open onCancel={close} title={title} footer={null} centered width={530}>
             <div className="dialog">{children}</div>
