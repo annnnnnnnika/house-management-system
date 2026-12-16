@@ -23,7 +23,7 @@ class SummaryCache:
             url, socket_timeout=0.25, socket_connect_timeout=0.25, retry=Retry(NoBackoff(), 0)
         )
 
-    def totals(self, keys: dict[UUID, str]) -> dict[UUID, int]:
+    def totals(self, keys: dict[UUID, str]) -> dict[UUID, int] | None:
         if not keys:
             return {}
         try:
@@ -35,7 +35,7 @@ class SummaryCache:
             }
         except RedisError:
             log.warning("cache_read_failed")
-            return {}
+            return None
 
     def store(self, totals: dict[str, int]) -> None:
         if not totals:

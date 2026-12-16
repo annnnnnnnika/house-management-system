@@ -13,6 +13,7 @@ from hms.config import Settings
 from hms.domain.billing import PAYMENT_WAIT
 from hms.infrastructure.clock import SystemClock
 from hms.infrastructure.database import PgUnitOfWork, StorageUnavailable, build_engine
+from hms.progress import pulse
 
 DUE = """
 SELECT id FROM payment WHERE status='pending' AND created_at<=:cutoff
@@ -26,6 +27,7 @@ def expire_batch(engine: Engine, clock: Clock) -> int:
     billing = BillingService(PgUnitOfWork(engine), clock)
     for identifier in ids:
         # Re-read after locking the charge. Concurrent completion wins exactly once.
+        pulse()
         billing.expire_payment(identifier)
     return len(ids)
 
@@ -35,6 +37,7 @@ def main() -> None:
     engine = build_engine(settings.database_url.get_secret_value())
     try:
         while True:
+            pulse()
             try:
                 if expire_batch(engine, SystemClock()) == 100:
                     continue

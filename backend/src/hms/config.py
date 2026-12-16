@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="forbid")
 
     app_env: Literal["development", "test", "production"] = "development"
-    app_version: str = Field(default="0.12.0", pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    app_version: str = Field(default="0.13.0", pattern=r"^[a-zA-Z0-9._-]{1,64}$")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     port: int = Field(default=8000, ge=1, le=65535)
     valkey_url: SecretStr | None = None

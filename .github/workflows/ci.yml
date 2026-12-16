@@ -127,15 +127,28 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Start API and database
-        run: docker compose up --wait --wait-timeout 60 --build
-      - name: Verify container runtime
+        with:
+          fetch-depth: 0
+      - name: Build once and compare with the previous server image
+        run: bash scripts/build-image.sh
+      - name: Verify delivery and local rollback by digest
         run: |
-          curl --fail --silent --show-error http://127.0.0.1:8000/health
-          curl --fail --silent --show-error http://127.0.0.1:8000/ready
-          docker compose exec -T api python -c "import os, shutil; assert os.getuid() != 0; assert shutil.which('uv') is None; assert shutil.which('pytest') is None"
-      - name: Check asynchronous delivery and dependency outages
-        run: HMS_DISPOSABLE_COMPOSE=1 python3 scripts/check-delivery.py
+          command -v skopeo || (sudo apt-get update && sudo apt-get install -y skopeo)
+          docker run -d --name hms-registry -p 127.0.0.1:5000:5000 registry:2
+          HMS_DISPOSABLE_COMPOSE=1 bash scripts/verify-image.sh
+      - name: Check image and previous baseline with Trivy
+        if: ${{ !cancelled() }}
+        run: bash scripts/scan-image.sh "localhost:5000/hms:sha-$GITHUB_SHA" localhost:5000/hms:previous
+      - name: Save verified release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hms-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/release
+            ${{ runner.temp }}/release.digest
+          if-no-files-found: error
+          retention-days: 1
       - name: Show Compose logs on failure
         if: failure()
         run: docker compose logs --no-color database migrate grants expiry api worker relay broker valkey mailpit
@@ -153,3 +166,31 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: jq -e 'length > 0 and all(. == "success")' <<<"$RESULTS"
+
+  publish:
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hms-${{ github.sha }}
+      - name: Publish exactly the verified manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          command -v skopeo || (sudo apt-get update && sudo apt-get install -y skopeo)
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-$GITHUB_SHA"
+          digest=$(cat release.digest)
+          test "sha256:$(sha256sum release/manifest.json | cut -d' ' -f1)" = "$digest"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          skopeo copy --preserve-digests --digestfile published.digest dir:release "docker://$repo:$tag"
+          test "$(cat published.digest)" = "$digest"
+          docker pull "$repo@$digest"
+          docker run --rm "$repo@$digest" python -c 'import os,sys; assert os.environ["APP_VERSION"]==sys.argv[1]' "$tag"
+          echo "$repo:$tag — $repo@$digest" >> "$GITHUB_STEP_SUMMARY"

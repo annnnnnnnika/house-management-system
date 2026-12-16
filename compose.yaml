@@ -1,5 +1,25 @@
 x-database-url: &database-url postgresql://hms:hms-local@database:5432/hms
 
+x-background-health: &background-health
+  test:
+    - CMD
+    - python
+    - -c
+    - |
+      import os
+      try:
+          from hms.progress import healthy
+      except ModuleNotFoundError as exc:
+          if exc.name != "hms.progress":
+              raise
+          os.kill(1, 0)  # Legacy image without a progress marker.
+      else:
+          raise SystemExit(int(not healthy()))
+  interval: 10s
+  timeout: 3s
+  start_period: 15s
+  retries: 3
+
 services:
   broker:
     image: rabbitmq:4-management-alpine
@@ -26,14 +46,14 @@ services:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8025:8025"]
   relay:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build: &server-build
       context: .
       dockerfile: backend/Dockerfile
     command: ["python", "-m", "hms.worker", "relay"]
     restart: on-failure
-    healthcheck:
-      disable: true
+    healthcheck: *background-health
     environment:
       DATABASE_URL: postgresql://hms_relay:relay-local-only@database:5432/hms
       AMQP_URL: &broker-url amqp://hms:hms-local@broker:5672/%2F
@@ -43,12 +63,12 @@ services:
       broker:
         condition: service_started
   worker:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build: *server-build
     command: ["python", "-m", "hms.worker", "consume"]
     restart: on-failure
-    healthcheck:
-      disable: true
+    healthcheck: *background-health
     environment:
       DATABASE_URL: postgresql://hms_worker:worker-local-only@database:5432/hms
       AMQP_URL: *broker-url
@@ -100,14 +120,14 @@ services:
       migrate:
         condition: service_completed_successfully
   expiry:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build:
       context: .
       dockerfile: backend/Dockerfile
     command: ["python", "-m", "hms.expiry"]
     restart: on-failure
-    healthcheck:
-      disable: true
+    healthcheck: *background-health
     environment:
       DATABASE_URL: &runtime-url postgresql://hms_api:api-local-only@database:5432/hms
       SIGNING_SECRET: hms-local-unused-expiry-key-000000000
@@ -115,6 +135,7 @@ services:
       grants:
         condition: service_completed_successfully
   api:
+    dns_opt: ["timeout:1", "attempts:1"]
     image: hms-api:local
     build:
       context: .
@@ -122,7 +143,6 @@ services:
     environment:
       APP_ENV: development
       VALKEY_URL: *cache-url
-      APP_VERSION: "${APP_VERSION:-0.12.0}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "8000"
       DATABASE_URL: *runtime-url
