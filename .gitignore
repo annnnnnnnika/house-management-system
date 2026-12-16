@@ -32,3 +32,4 @@ backend/.pytest-tmp/
 backend/pytest-of-*/
 backend/mutants/
 .schemathesis/
+test-results/
