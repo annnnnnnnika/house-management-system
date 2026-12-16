@@ -32,6 +32,14 @@ check_version "$version"
 python3 scripts/check-delivery.py
 export HMS_BACKUP_DIR
 HMS_BACKUP_DIR=$(mktemp -d)
+# The previous release only accepts revision 0001. Park the additive data
+# before the destructive downgrade on this disposable CI volume.
+docker compose stop api expiry relay worker
+portal_data="$HMS_BACKUP_DIR/portal.data"
+docker compose exec -T database pg_dump -U hms -Fc --data-only \
+  -t platform_operator -t subscription -t contact -t inquiry -t notification_seen hms > "$portal_data"
+docker compose exec -T database pg_restore --list < "$portal_data" > /dev/null
+docker compose run --rm --no-deps -T migrate python -m hms.db downgrade 0001
 bash scripts/switch-image.sh "$previous" 0.12.0 rollback
 export HMS_IMAGE=$previous
 check_version 0.12.0
@@ -45,6 +53,12 @@ done
 test -s "$HMS_BACKUP_DIR/hms.rows"
 cmp "$HMS_BACKUP_DIR/hms.rows" "$HMS_BACKUP_DIR/hms_restore.rows"
 docker compose exec -T database dropdb -U hms hms_restore
+docker compose stop api expiry relay worker
+export HMS_IMAGE=$candidate
+docker compose run --rm --no-deps -T migrate python -m hms.db upgrade
+docker compose run --rm --no-deps -T grants
+docker compose exec -T database pg_restore -U hms --exit-on-error --data-only -d hms < "$portal_data"
+docker compose exec -T database psql -U hms -d hms -Atc 'SELECT count(*) FROM platform_operator' | grep -qx 1
 bash scripts/switch-image.sh "$candidate" "$version" upgrade
 export HMS_IMAGE=$candidate
 check_version "$version"

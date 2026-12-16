@@ -49,7 +49,7 @@ def test_seed_preserves_existing_data_and_round_trips(migrated_postgres: Engine)
 
     assert len(billing.history(resident, DEMO.account)) == 2
     assert billing.charge_detail(resident, DEMO.charge).balance_minor == 0
-    report = services.publications.list_reports(resident, DEMO.house, Period(2025, 2))[0]
+    report = services.publications.list_reports(resident, DEMO.house, Period(2026, 11))[0]
     draft = services.publications.create_revision(representative, report.id, "Сверка расходов")
     expense = Expense(uuid4(), "Ремонт", "Замена освещения", Money(30000))
     revised = services.publications.revise_report(
@@ -58,7 +58,7 @@ def test_seed_preserves_existing_data_and_round_trips(migrated_postgres: Engine)
     active = services.publications.publish_report(
         representative, revised.id, "activate", revised.version
     )
-    assert services.publications.list_reports(resident, DEMO.house, Period(2025, 2)) == (active,)
+    assert services.publications.list_reports(resident, DEMO.house, Period(2026, 11)) == (active,)
     invite = services.access.issue_invitation(representative, DEMO.account, "new@hms.example")
     user_id = services.access.register("new@hms.example", PASSWORD)
     link = services.access.redeem_invitation(Actor(user_id), invite.code)

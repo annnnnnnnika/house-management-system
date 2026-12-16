@@ -51,8 +51,9 @@ INSERT INTO staff_grant(id,user_id,house_id,role) VALUES (:id,:user_id,:house,:r
 ON CONFLICT(id) DO NOTHING
 """
 CHARGE = """
-INSERT INTO charge(id,account_id,period,status,total_minor,version)
-VALUES (:id,:account,CAST(:period AS date),:status,:amount,1) ON CONFLICT(id) DO NOTHING
+INSERT INTO charge(id,account_id,period,status,total_minor,version,created_at)
+VALUES (:id,:account,CAST(:period AS date),:status,:amount,1,
+ CAST(:period AS date)+interval '1 month') ON CONFLICT(id) DO NOTHING
 """
 LINE = """
 INSERT INTO charge_line(id,charge_id,name,normalized_name,position,amount_minor)
@@ -60,21 +61,22 @@ VALUES (:id,:charge,:name,:normalized,:position,:amount) ON CONFLICT(id) DO NOTH
 """
 PAYMENT = """
 INSERT INTO payment(id,charge_id,actor_id,amount_minor,created_at,resolved_at,status,version)
-VALUES (:id,:charge,:actor,135050,now(),now(),'succeeded',1) ON CONFLICT(id) DO NOTHING
+VALUES (:id,:charge,:actor,135050,'2026-11-07 06:00+00','2026-11-07 06:00+00','succeeded',1)
+ON CONFLICT(id) DO NOTHING
 """
 REPORT = """
 INSERT INTO report(id,house_id,period,revision,version,status,published_at)
-VALUES (:id,:house,DATE '2025-02-01',1,1,'published',now()) ON CONFLICT(id) DO NOTHING
+VALUES (:id,:house,DATE '2026-11-01',1,1,'published','2026-12-05 05:00+00')
+ON CONFLICT(id) DO NOTHING
 """
 EXPENSE = """
 INSERT INTO expense(id,report_id,category,normalized_category,explanation,position,amount_minor)
-VALUES (:id,:report,'Уборка подъезда','уборка подъезда','Работы за период',0,520000)
+VALUES (:id,:report,:name,lower(:name),:note,:position,:amount)
 ON CONFLICT(id) DO NOTHING
 """
 ANNOUNCEMENT = """
 INSERT INTO announcement(id,house_id,title,body,version,status,published_at)
-VALUES (:id,:house,'Проверка отопления',
-        'Специалист проверит стояки в подъезде.',1,'published',now())
+VALUES (:id,:house,:title,:body,1,'published',:published)
 ON CONFLICT(id) DO NOTHING
 """
 
@@ -86,11 +88,33 @@ def seed_demo(engine: Engine, password: str) -> None:
     with engine.begin() as conn:
         conn.execute(text("SELECT pg_advisory_xact_lock(180951009)"))
         for index, house_id, label, address in (
-            (1, DEMO.house, "УК Линия Севера", "Омск, ул. Демонстрационная, 12"),
-            (2, DEMO.other_house, "ТСЖ Омский контур", "Омск, ул. Макетная, 5"),
+            (1, DEMO.house, "УК Линия Севера", "Омск, ул. Янтарная аллея, 12"),
+            (2, DEMO.other_house, "ТСЖ Омский контур", "Омск, ул. Тихая роща, 5"),
         ):
             org = demo_id(f"org-{index}")
             conn.execute(text(ORGANIZATION), {"id": org, "name": label})
+            conn.execute(
+                text("""
+                INSERT INTO contact
+                VALUES (:org,:phone,:email,:office,:hours,:details,:site,:description)
+                ON CONFLICT DO NOTHING
+            """),
+                dict(
+                    org=org,
+                    phone=f"+7 (000) 000-00-0{index}",
+                    email=f"office{index}@hms.example",
+                    office=address + ", офис 1",
+                    hours="Пн–Пт, 09:00–18:00",
+                    details=f"ИНН 000000000{index} · ОГРН 000000000000{index}",
+                    site=f"https://office{index}.example",
+                    description="Обслуживание дома и придомовой территории",
+                ),
+            )
+            conn.execute(
+                text("""INSERT INTO subscription VALUES (:org,:amount,true)
+                ON CONFLICT DO NOTHING"""),
+                dict(org=org, amount=15 if index == 1 else 12),
+            )
             conn.execute(text(HOUSE), {"id": house_id, "org": org, "address": address})
         for index, house, org_number, number in (
             (1, DEMO.house, 1, "12"),
@@ -106,10 +130,17 @@ def seed_demo(engine: Engine, password: str) -> None:
                     "unit": unit,
                     "house": house,
                     "org": demo_id(f"org-{org_number}"),
-                    "number": f"DEMO-{index:03d}",
+                    "number": str(100045820 + index),
                 },
             )
-        for label in ("resident", "co-resident", "outsider", "representative", "specialist"):
+        for label in (
+            "resident",
+            "co-resident",
+            "outsider",
+            "representative",
+            "specialist",
+            "operator",
+        ):
             conn.execute(
                 text(USER),
                 {
@@ -118,6 +149,10 @@ def seed_demo(engine: Engine, password: str) -> None:
                     "password": encoded,
                 },
             )
+        conn.execute(
+            text("INSERT INTO platform_operator VALUES (:id) ON CONFLICT DO NOTHING"),
+            {"id": demo_id("operator")},
+        )
         for label, index in (
             ("resident", 1),
             ("resident", 2),
@@ -143,11 +178,12 @@ def seed_demo(engine: Engine, password: str) -> None:
                 },
             )
         for charge, period, status, heating in (
-            (DEMO.charge, "2025-02-01", "published", 125000),
-            (DEMO.paid_charge, "2025-01-01", "paid", 100000),
+            (demo_id("december"), "2026-12-01", "draft", 146000),
+            (DEMO.charge, "2026-11-01", "published", 125000),
+            (DEMO.paid_charge, "2026-10-01", "paid", 100000),
         ):
             lines = (("Отопление", heating), ("Содержание жилья", 30050), ("Вывоз мусора", 5000))
-            conn.execute(
+            inserted = conn.execute(
                 text(CHARGE),
                 {
                     "id": charge,
@@ -157,6 +193,8 @@ def seed_demo(engine: Engine, password: str) -> None:
                     "amount": sum(amount for _, amount in lines),
                 },
             )
+            if not inserted.rowcount:
+                continue
             for position, (name, amount) in enumerate(lines):
                 conn.execute(
                     text(LINE),
@@ -178,6 +216,45 @@ def seed_demo(engine: Engine, password: str) -> None:
             },
         )
         report = demo_id("report")
-        conn.execute(text(REPORT), {"id": report, "house": DEMO.house})
-        conn.execute(text(EXPENSE), {"id": demo_id("expense"), "report": report})
-        conn.execute(text(ANNOUNCEMENT), {"id": demo_id("announcement"), "house": DEMO.house})
+        if conn.execute(text(REPORT), {"id": report, "house": DEMO.house}).rowcount:
+            for position, (name, note, amount) in enumerate(
+                (
+                    ("Уборка подъезда", "Влажная уборка и мытьё окон", 5550000),
+                    ("Обслуживание лифтов", "Осмотр и регулировка дверей", 4625000),
+                    ("Текущий ремонт", "Покраска стен первого этажа", 3700000),
+                    ("Инженерные сети", "Подготовка системы отопления", 2775000),
+                    ("Освещение", "Замена светильников", 1850000),
+                )
+            ):
+                conn.execute(
+                    text(EXPENSE),
+                    dict(
+                        id=demo_id("expense" + str(position)),
+                        report=report,
+                        name=name,
+                        note=note,
+                        position=position,
+                        amount=amount,
+                    ),
+                )
+        for index, (title, body, day) in enumerate(
+            (
+                (
+                    "Проверка отопления",
+                    "Специалист проверит стояки в подъезде. Работы пройдут с 10 до 14 часов.",
+                    16,
+                ),
+                ("Уборка снега", "В пятницу с 9 до 12 часов освободите проезд для техники.", 12),
+                ("Приём жителей", "По вторникам с 17 до 19 часов в офисе на первом этаже.", 8),
+            )
+        ):
+            conn.execute(
+                text(ANNOUNCEMENT),
+                dict(
+                    id=demo_id("announcement" + (str(index) if index else "")),
+                    house=DEMO.house,
+                    title=title,
+                    body=body,
+                    published=f"2026-12-{day:02d} 04:00+00",
+                ),
+            )

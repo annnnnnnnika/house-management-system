@@ -5,7 +5,7 @@ import { Button, ConfigProvider, Dropdown, Select } from "antd"
 import ruRU from "antd/locale/ru_RU"
 import {
     ArrowRight,
-    Bell,
+    Building2,
     CalendarDays,
     Check,
     ChevronDown,
@@ -27,6 +27,7 @@ import { SessionError } from "./api/session"
 import {
     AccountSummaryPage,
     UserSummary,
+    Portal,
     HouseSummaryPage,
     ChargeSummaryPage,
     ChargeDetail,
@@ -40,7 +41,10 @@ import { month, money, date, statuses } from "./format"
 import { type Step, BillingDialog, BillActions, Breakdown, PaymentRow } from "./Billing"
 import { State, Logo, Dialog, Login, Activate } from "./common"
 import type { z } from "zod"
+import { Notifications, About, Detail, Costs, type Notice } from "./Resident"
+import { Workspace } from "./Workspace"
 import "./style.css"
+import "./portal.css"
 
 const sections = [
     ["home", "Главная", House],
@@ -48,6 +52,7 @@ const sections = [
     ["expenses", "Расходы дома", Wallet],
     ["history", "История", Clock3],
     ["news", "Объявления", Megaphone],
+    ["company", "О компании", Building2],
 ] as const
 
 function current() {
@@ -78,6 +83,10 @@ function Cabinet() {
 function Home({ email }: { email: string }) {
     const accounts = useList("me/accounts", AccountSummaryPage)
     const houses = useList("me/houses", HouseSummaryPage)
+    const portal = useResource("me/portal", Portal)
+    const [popup, show] = useState<Notice | "ask">()
+    const [mode, switchMode] = useState<string>()
+    const staff = houses.data?.filter((h) => h.roles.some((r) => r !== "resident")) ?? []
     const [chosen, setChosen] = useState("")
     const [adding, setAdding] = useState(false)
     const [section, setSection] = useState(current)
@@ -107,8 +116,18 @@ function Home({ email }: { email: string }) {
         setCopied(false)
         setAlert("")
         setChosen(key)
-        location.hash = "home"
+        show(undefined)
     }
+    const panels = [
+        ...(portal.data?.operator ? ["Оператор HMS"] : []),
+        ...(staff.length ? ["Управление домом"] : []),
+        "Житель",
+    ]
+    const view = panels.find((x) => x === mode) ?? panels[0]
+    const resident = view === "Житель"
+    if ((!accounts.data && !accounts.isError) || houses.isPending || portal.isPending) return <State />
+    if (houses.error || portal.error)
+        return <State error={houses.error ?? portal.error} retry={() => void cache.invalidateQueries()} />
     return (
         <>
             <header>
@@ -116,7 +135,7 @@ function Home({ email }: { email: string }) {
                     <a href="#home" aria-label="HMS, главная">
                         <Logo />
                     </a>
-                    {account && (
+                    {resident && account && (
                         <nav aria-label="Разделы">
                             {sections.map(([key, title, Icon]) => (
                                 <a
@@ -127,29 +146,70 @@ function Home({ email }: { email: string }) {
                                     <Icon />
                                     <span>{title}</span>
                                     <span className="short">
-                                        {key === "expenses" ? "Расходы" : key === "news" ? "Новости" : title}
+                                        {key === "expenses"
+                                            ? "Расходы"
+                                            : key === "news"
+                                              ? "Новости"
+                                              : key === "company"
+                                                ? "Компания"
+                                                : key === "charges"
+                                                  ? "Счета"
+                                                  : title}
                                     </span>
                                 </a>
                             ))}
                         </nav>
                     )}
                     <div className="tools">
-                        {account && (
-                            <a className="bell" href="#news" aria-label="Объявления дома">
-                                <Bell />
-                            </a>
+                        {resident && account && (
+                            <Notifications
+                                events={portal.data?.events ?? []}
+                                accounts={accounts.data ?? []}
+                                error={portal.error}
+                                go={(item) => {
+                                    const a = accounts.data?.find((a) => a.id === item.account_id)
+                                    if (!a) return
+                                    if (!(
+                                        a.house_id === account.house_id &&
+                                        ["news", "report"].includes(item.kind)
+                                    ))
+                                        choose(item.account_id)
+                                    location.hash = {
+                                        news: "news",
+                                        report: "expenses",
+                                        bill: "charges",
+                                        attempt: "history",
+                                        inquiry: "company",
+                                    }[item.kind]
+                                    show(item)
+                                }}
+                            />
                         )}
                         <Dropdown
                             trigger={["click"]}
                             menu={{
                                 items: [
                                     { key: "email", label: email, disabled: true },
-                                    {
-                                        key: "account",
-                                        icon: <Plus />,
-                                        label: "Подключить счёт",
-                                        onClick: () => setAdding(true),
-                                    },
+                                    ...panels
+                                        .filter((p) => p !== view)
+                                        .map((p) => ({
+                                            key: p,
+                                            label: p,
+                                            onClick: () => {
+                                                show(undefined)
+                                                switchMode(p)
+                                            },
+                                        })),
+                                    ...(resident
+                                        ? [
+                                              {
+                                                  key: "account",
+                                                  icon: <Plus />,
+                                                  label: "Подключить счёт",
+                                                  onClick: () => setAdding(true),
+                                              },
+                                          ]
+                                        : []),
                                     { key: "logout", icon: <LogOut />, label: "Выйти", onClick: logout },
                                 ],
                             }}
@@ -165,7 +225,9 @@ function Home({ email }: { email: string }) {
                 </div>
             </header>
             <main className="wrap">
-                {accounts.isError ? (
+                {!resident ? (
+                    <Workspace operator={view === "Оператор HMS"} houses={staff} />
+                ) : accounts.isError ? (
                     <State error={accounts.error} retry={() => void accounts.refetch()} />
                 ) : !accounts.data ? (
                     <State />
@@ -204,33 +266,47 @@ function Home({ email }: { email: string }) {
                                     <ChevronDown />
                                 </button>
                             </Dropdown>
-                            <button
-                                className="copy"
-                                title="Скопировать номер счёта"
-                                onClick={async () => {
-                                    try {
-                                        await navigator.clipboard.writeText(account.number)
-                                        setCopied(true)
-                                        setTimeout(() => setCopied(false), 2000)
-                                    } catch {
-                                        setAlert("Не удалось скопировать номер " + account.number)
-                                    }
-                                }}
-                            >
-                                <span aria-live="polite">{copied ? "Скопировано" : "Лицевой счёт"}</span>
-                                <b>{account.number}</b>
-                                {copied ? <Check /> : <Copy />}
-                            </button>
+                            <div className="account-tools">
+                                <button
+                                    className="copy"
+                                    title="Скопировать номер счёта"
+                                    onClick={async () => {
+                                        try {
+                                            await navigator.clipboard.writeText(account.number)
+                                            setCopied(true)
+                                            setTimeout(() => setCopied(false), 2000)
+                                        } catch {
+                                            setAlert("Не удалось скопировать номер " + account.number)
+                                        }
+                                    }}
+                                >
+                                    <span aria-live="polite">{copied ? "Скопировано" : "Лицевой счёт"}</span>
+                                    <b>{account.number}</b>
+                                    {copied ? <Check /> : <Copy />}
+                                </button>
+                                {section !== "company" && (
+                                    <Button onClick={() => show("ask")}>Обратиться</Button>
+                                )}
+                            </div>
                         </div>
+                        {popup && <Detail item={popup} account={account} close={() => show(undefined)} />}
+                        {section === "company" && (
+                            <div className="single">
+                                <About id={account.house_id} ask={() => show("ask")} />
+                            </div>
+                        )}
                         {alert && <p role="alert">{alert}</p>}
-                        <Dashboard
-                            key={account.id}
-                            account={account}
-                            section={section}
-                            zone={
-                                houses.data?.find((h) => h.id === account.house_id)?.timezone ?? "Asia/Omsk"
-                            }
-                        />
+                        {section !== "company" && (
+                            <Dashboard
+                                key={account.id}
+                                account={account}
+                                section={section}
+                                zone={
+                                    houses.data?.find((h) => h.id === account.house_id)?.timezone ??
+                                    "Asia/Omsk"
+                                }
+                            />
+                        )}
                     </>
                 )}
             </main>
@@ -343,21 +419,7 @@ function Expenses({ id }: { id: string }) {
                     retry={detail.isError ? () => void detail.refetch() : undefined}
                 />
             ) : (
-                <>
-                    <ul className="lines">
-                        {detail.data.expenses.map((e) => (
-                            <li key={e.id}>
-                                <span>
-                                    {e.category} · {e.share_basis_points / 100}%<small>{e.explanation}</small>
-                                </span>
-                                <b>{money(e.amount_minor)}</b>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="total">
-                        Всего <b>{money(detail.data.total_minor)}</b>
-                    </div>
-                </>
+                <Costs report={detail.data} />
             )}
         </Panel>
     )
@@ -377,6 +439,7 @@ function Dashboard({
     const home = section === "home"
     const history = useList(path + "/payments", PaymentPage, home ? 3 : undefined)
     const [period, select] = useState("")
+    const [filter, setFilter] = useState("")
     const [step, open] = useState<Step>()
     const rows = charges.isError ? undefined : charges.data?.filter((c) => c.status !== "draft")
     const charge = rows?.find((c) => c.period === period) ?? rows?.[0]
@@ -385,7 +448,9 @@ function Dashboard({
     useEffect(() => {
         open(undefined)
         select("")
+        setFilter("")
     }, [section])
+    const visible = rows?.filter((row) => !filter || row.period === filter)
     const problem = charges.error || detail.error
     const fallback = (
         <State
@@ -443,6 +508,43 @@ function Dashboard({
                 {(home || section === "charges") && !!charge && !problem && (
                     <Panel title="Начисления" action={picker}>
                         {bill && !problem ? <Breakdown bill={bill} /> : fallback}
+                    </Panel>
+                )}
+                {section === "charges" && rows && (
+                    <Panel title="Квитанции по месяцам">
+                        <div className="filters">
+                            <input
+                                aria-label="Период квитанции"
+                                type="month"
+                                value={filter}
+                                onChange={(e) => setFilter(e.target.value)}
+                            />
+                            {filter && <Button onClick={() => setFilter("")}>Сбросить фильтр</Button>}
+                        </div>
+                        {visible?.length ? (
+                            visible.map((row) => (
+                                <button
+                                    className="letter worktop receipt"
+                                    key={row.id}
+                                    onClick={() => {
+                                        select(row.period)
+                                        open({ kind: "bill", id: row.id })
+                                    }}
+                                >
+                                    <span>
+                                        {month(row.period)}
+                                        <small>
+                                            {row.has_pending_payment ? "В обработке" : statuses[row.status]}
+                                        </small>
+                                    </span>
+                                    <b>
+                                        {money(row.total_minor)} <ChevronRight />
+                                    </b>
+                                </button>
+                            ))
+                        ) : (
+                            <State>За этот период начислений нет</State>
+                        )}
                     </Panel>
                 )}
                 {(home || section === "news") && (

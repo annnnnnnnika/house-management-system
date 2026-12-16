@@ -14,6 +14,16 @@ export const session = createSession(() => {
     window.dispatchEvent(new Event("hms-session"))
 })
 
+const problems: Record<string, string> = {
+    invalid_grant: "Проверьте почту сотрудника и наличие такой роли в доме",
+    invalid_house: "Проверьте организацию и адрес. Возможно, дом уже добавлен",
+    invalid_charge_lines: "Проверьте названия и повторы услуг",
+    already_answered: "Ответ уже отправлен. Обновите список",
+    import_conflict: "Данные изменились во время загрузки. Повторите проверку файла",
+    invalid_expense_category: "Проверьте названия и повторы категорий",
+    https_required: "Укажите адрес сайта с https://",
+}
+
 export async function decode<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
     const body: unknown = await response.json().catch(() => undefined)
     const problem = Problem.safeParse(body)
@@ -23,8 +33,8 @@ export async function decode<T>(response: Response, schema: z.ZodType<T>): Promi
         response.ok
             ? "Формат данных изменился"
             : problem.success
-              ? problem.data.title
-              : "Сервис временно недоступен",
+              ? (problems[problem.data.type.split(":").at(-1)!] ?? problem.data.title)
+              : "Ошибка прокси. Повторите попытку позже",
     )
     error.status = response.status
     error.requestId = problem.success

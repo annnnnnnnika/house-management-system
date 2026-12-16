@@ -33,7 +33,7 @@ test("главная, доступность и выбор счёта", async ({
         }
     }
     await page.getByRole("button", { name: /Сменить счёт/ }).click()
-    await page.getByText(/DEMO-002/).click()
+    await page.getByText(/100045822/).click()
     await expect(page.getByText("Начислений пока нет").first()).toBeVisible()
     await expect(page.getByText("Отопление", { exact: true })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Оплатить" })).toHaveCount(0)
@@ -60,7 +60,7 @@ test("отказ и двойное подтверждение одной кви�
     await dialog.getByText("Подтвердить успех").dblclick()
     await expect(dialog.getByRole("status")).toContainText("Успешно")
     await page.reload()
-    await expect(page.getByText(/Оплачено за февраль/)).toBeVisible()
+    await expect(page.getByText(/Оплачено за ноябрь/)).toBeVisible()
     await expect(pay).toHaveCount(0)
     expect(starts).toBe(2)
 })

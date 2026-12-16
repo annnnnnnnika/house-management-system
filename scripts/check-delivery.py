@@ -60,11 +60,11 @@ def login(label):
 resident = login("resident")
 representative = login("representative")
 reports = "8000/v1/houses/" + demo("house-1") + "/reports"
-cache_key = "hms:summary:v1:" + demo("house-1") + ":2025-02:" + demo("report")
-assert get(reports, **resident)["items"][0]["total_minor"] == 520000
-assert compose("exec", "-T", "valkey", "valkey-cli", "get", cache_key) == "520000"
+cache_key = "hms:summary:v1:" + demo("house-1") + ":2026-11:" + demo("report")
+assert get(reports, **resident)["items"][0]["total_minor"] == 18500000
+assert compose("exec", "-T", "valkey", "valkey-cli", "get", cache_key) == "18500000"
 compose("stop", "worker", "broker", "valkey")
-assert get(reports, **resident)["items"][0]["total_minor"] == 520000
+assert get(reports, **resident)["items"][0]["total_minor"] == 18500000
 charge = "8000/v1/charges/" + demo("charge-current")
 attempt = get(charge + "/payments", {}, **resident, **{"Idempotency-Key": "delivery"})
 get(
@@ -84,7 +84,7 @@ wait(lambda: "notify.retry.5" in compose("logs", "--no-color", "worker"))
 assert sql("SELECT count(*) FROM inbox") == "0"
 compose("start", "mailpit")
 wait(lambda: get("8025/api/v1/messages")["total"] == 1)
-assert get(reports, **resident)["items"][0]["total_minor"] == 520000
+assert get(reports, **resident)["items"][0]["total_minor"] == 18500000
 revision = get(
     "8000/v1/reports/" + demo("report") + "/revisions",
     {"reason": "Уточнение"},

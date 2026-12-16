@@ -2032,6 +2032,704 @@ paths:
             schema:
               $ref: '#/components/schemas/Empty'
             example: {}
+  /v1/me/portal:
+    get:
+      summary: Portal
+      operationId: portal
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portal'
+              example:
+                operator: true
+                events:
+                - event_key: Пример
+                  account_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  target: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  kind: bill
+                  title: Уборка подъезда
+                  created_at: '2026-12-01T10:00:00Z'
+                  seen: true
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: Portal
+  /v1/me/seen:
+    post:
+      summary: Seen
+      operationId: seen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Seen'
+            example:
+              keys:
+              - Пример
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: Seen
+  /v1/accounts/{account_id}/inquiries:
+    get:
+      summary: Personal Inquiries
+      operationId: personal_inquiries
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inquiries'
+              example:
+                items:
+                - body: Не горит свет в подъезде
+                  id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  number: '0001'
+                  unit: '42'
+                  created_at: '2026-12-01T10:00:00Z'
+                  reply: null
+                  answered_at: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Personal Inquiries
+    post:
+      summary: Submit Inquiry
+      operationId: submit_inquiry
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+            example:
+              body: Не горит свет в подъезде
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Submit Inquiry
+  /v1/houses/{house_id}/inquiries:
+    get:
+      summary: House Inquiries
+      operationId: house_inquiries
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inquiries'
+              example:
+                items:
+                - body: Не горит свет в подъезде
+                  id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  number: '0001'
+                  unit: '42'
+                  created_at: '2026-12-01T10:00:00Z'
+                  reply: null
+                  answered_at: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: House Inquiries
+  /v1/inquiries/{inquiry_id}/reply:
+    post:
+      summary: Reply
+      operationId: reply
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: inquiry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Inquiry Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+            example:
+              body: Не горит свет в подъезде
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Reply
+  /v1/houses/{house_id}/contact:
+    get:
+      summary: Company
+      operationId: company
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+              example:
+                phone: Пример
+                email: Пример
+                office: Пример
+                hours: Пример
+                details: Пример
+                site: Пример
+                description: Пример
+                name: УК Север
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Company
+    put:
+      summary: Update Company
+      operationId: update_company
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+            example:
+              phone: Пример
+              email: Пример
+              office: Пример
+              hours: Пример
+              details: Пример
+              site: Пример
+              description: Пример
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Update Company
+  /v1/platform:
+    get:
+      summary: Platform
+      operationId: platform
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+              example:
+                companies:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  name: УК Север
+                  tariff: 1
+                  enabled: true
+                buildings:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  organization_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  address: Омск, ул. Садовая, 7
+                  accounts: 1
+                staff:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  house_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  email: office@hms.example
+                  role: representative
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: Platform
+  /v1/platform/organizations:
+    post:
+      summary: Create Company
+      operationId: create_company
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationInput'
+            example:
+              tariff: 1
+              enabled: true
+              name: УК Север
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: Create Company
+  /v1/platform/organizations/{org_id}:
+    put:
+      summary: Subscription
+      operationId: subscription
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+            example:
+              tariff: 1
+              enabled: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Subscription
+  /v1/platform/organizations/{org_id}/houses:
+    post:
+      summary: Add House
+      operationId: add_house
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Address'
+            example:
+              address: Омск, ул. Садовая, 7
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Add House
+  /v1/platform/houses/{house_id}/staff:
+    post:
+      summary: Add Staff
+      operationId: add_staff
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Access'
+            example:
+              email: office@hms.example
+              role: representative
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Add Staff
+  /v1/platform/staff/{grant_id}/revoke:
+    post:
+      summary: Remove Staff
+      operationId: remove_staff
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: grant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Grant Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Remove Staff
+  /v1/houses/{house_id}/import:
+    post:
+      summary: Import Rows
+      operationId: import_rows
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+            example:
+              kind: accounts
+              commit: false
+              rows:
+              - - '0001'
+                - '42'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+              example:
+                count: 1
+                errors:
+                - Пример
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: Import Rows
 components:
   securitySchemes:
     bearerAuth:
@@ -2949,6 +3647,438 @@ components:
       type: object
       additionalProperties: false
       properties: {}
+    Access:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 1
+          title: Email
+        role:
+          type: string
+          enum:
+          - representative
+          - specialist
+          title: Role
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - role
+      title: Access
+    Address:
+      properties:
+        address:
+          type: string
+          maxLength: 250
+          minLength: 1
+          title: Address
+      additionalProperties: false
+      type: object
+      required:
+      - address
+      title: Address
+    Batch:
+      properties:
+        kind:
+          type: string
+          enum:
+          - accounts
+          - charges
+          title: Kind
+        commit:
+          type: boolean
+          title: Commit
+        rows:
+          items:
+            items:
+              $ref: '#/components/schemas/Cell'
+            type: array
+            maxItems: 4
+            minItems: 2
+          type: array
+          maxItems: 1000
+          minItems: 1
+          title: Rows
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - commit
+      - rows
+      title: Batch
+    Building:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        organization_id:
+          type: string
+          format: uuid
+          title: Organization Id
+        address:
+          type: string
+          title: Address
+        accounts:
+          type: integer
+          title: Accounts
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - organization_id
+      - address
+      - accounts
+      title: Building
+    Cell:
+      type: string
+      maxLength: 150
+    Company:
+      properties:
+        phone:
+          $ref: '#/components/schemas/Short'
+        email:
+          $ref: '#/components/schemas/Short'
+        office:
+          $ref: '#/components/schemas/Short'
+        hours:
+          $ref: '#/components/schemas/Short'
+        details:
+          $ref: '#/components/schemas/Short'
+        site:
+          $ref: '#/components/schemas/Short'
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      - email
+      - office
+      - hours
+      - details
+      - site
+      - description
+      - name
+      title: Company
+    Contact:
+      properties:
+        phone:
+          $ref: '#/components/schemas/Short'
+        email:
+          $ref: '#/components/schemas/Short'
+        office:
+          $ref: '#/components/schemas/Short'
+        hours:
+          $ref: '#/components/schemas/Short'
+        details:
+          $ref: '#/components/schemas/Short'
+        site:
+          $ref: '#/components/schemas/Short'
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      - email
+      - office
+      - hours
+      - details
+      - site
+      - description
+      title: Contact
+    Event:
+      properties:
+        event_key:
+          type: string
+          title: Event Key
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        target:
+          type: string
+          format: uuid
+          title: Target
+        kind:
+          type: string
+          enum:
+          - bill
+          - attempt
+          - report
+          - news
+          - inquiry
+          title: Kind
+        title:
+          type: string
+          title: Title
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        seen:
+          type: boolean
+          title: Seen
+      additionalProperties: false
+      type: object
+      required:
+      - event_key
+      - account_id
+      - target
+      - kind
+      - title
+      - created_at
+      - seen
+      title: Event
+    Inquiries:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Inquiry'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: Inquiries
+    Inquiry:
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Body
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        unit:
+          type: string
+          title: Unit
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reply:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reply
+        answered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Answered At
+      additionalProperties: false
+      type: object
+      required:
+      - body
+      - id
+      - number
+      - unit
+      - created_at
+      - reply
+      - answered_at
+      title: Inquiry
+    Message:
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Body
+      additionalProperties: false
+      type: object
+      required:
+      - body
+      title: Message
+    Organization:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        tariff:
+          type: integer
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - name
+      - tariff
+      - enabled
+      title: Organization
+    OrganizationInput:
+      properties:
+        tariff:
+          type: integer
+          maximum: 100000.0
+          minimum: 0.0
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+        name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - tariff
+      - enabled
+      - name
+      title: OrganizationInput
+    Platform:
+      properties:
+        companies:
+          items:
+            $ref: '#/components/schemas/Organization'
+          type: array
+          title: Companies
+        buildings:
+          items:
+            $ref: '#/components/schemas/Building'
+          type: array
+          title: Buildings
+        staff:
+          items:
+            $ref: '#/components/schemas/Staff'
+          type: array
+          title: Staff
+      additionalProperties: false
+      type: object
+      required:
+      - companies
+      - buildings
+      - staff
+      title: Platform
+    Portal:
+      properties:
+        operator:
+          type: boolean
+          title: Operator
+        events:
+          items:
+            $ref: '#/components/schemas/Event'
+          type: array
+          title: Events
+      additionalProperties: false
+      type: object
+      required:
+      - operator
+      - events
+      title: Portal
+    Preview:
+      properties:
+        count:
+          type: integer
+          title: Count
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      additionalProperties: false
+      type: object
+      required:
+      - count
+      - errors
+      title: Preview
+    Saved:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      title: Saved
+    Seen:
+      properties:
+        keys:
+          items:
+            type: string
+            maxLength: 60
+          type: array
+          maxItems: 500
+          minItems: 1
+          title: Keys
+      additionalProperties: false
+      type: object
+      required:
+      - keys
+      title: Seen
+    Short:
+      type: string
+      maxLength: 250
+    Staff:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        house_id:
+          type: string
+          format: uuid
+          title: House Id
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          enum:
+          - representative
+          - specialist
+          title: Role
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - house_id
+      - email
+      - role
+      title: Staff
+    Subscription:
+      properties:
+        tariff:
+          type: integer
+          maximum: 100000.0
+          minimum: 0.0
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+      additionalProperties: false
+      type: object
+      required:
+      - tariff
+      - enabled
+      title: Subscription
   headers:
     RequestId:
       schema:

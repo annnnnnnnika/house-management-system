@@ -16,7 +16,7 @@ def test_contract_matches_every_registered_versioned_method(config: Settings) ->
     }
     spec = load_contract()
     expected = {(path, method) for path, methods in spec["paths"].items() for method in methods}
-    assert len(expected) == 33
+    assert len(expected) == 48
     assert actual == expected
     for operations in spec["paths"].values():
         for operation in operations.values():
