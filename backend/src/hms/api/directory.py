@@ -67,6 +67,9 @@ AND (CAST(:period AS date) IS NULL OR period=:period)
 """
 PAYMENTS = """
 SELECT p.id,p.charge_id,p.amount_minor,p.created_at,
+ (:demo AND p.status='pending' AND p.created_at>:cutoff AND p.actor_id=:viewer
+  AND EXISTS (SELECT 1 FROM membership m WHERE m.account_id=c.account_id
+              AND m.user_id=:viewer AND m.revoked_at IS NULL)) AS can_simulate,
  CASE WHEN p.status='pending' AND p.created_at<=:cutoff THEN 'failed' ELSE p.status END AS status,
  CASE WHEN p.status='pending' AND p.created_at<=:cutoff THEN 'expired' ELSE p.reason END AS reason
 FROM payment p JOIN charge c ON c.id=p.charge_id
@@ -117,7 +120,10 @@ def fetch_page(
 
 
 class Directory:
-    def __init__(self, engine: Engine, cache: SummaryCache | None = None) -> None:
+    def __init__(
+        self, engine: Engine, cache: SummaryCache | None = None, *, demo_enabled: bool = False
+    ) -> None:
+        self.demo_enabled = demo_enabled
         self.cache = cache
         self.engine = engine
 
@@ -195,6 +201,8 @@ class Directory:
                 page,
                 PAYMENTS,
                 ("created_at", "id"),
+                demo=self.demo_enabled,
+                viewer=actor.id,
                 descending=True,
                 parent=account,
                 period=as_date(period),

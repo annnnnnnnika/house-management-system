@@ -234,6 +234,11 @@ def test_single_payment_succeeds_when_household_confirms_in_parallel(building: B
     winner = b.resident if results[0] is not None else b.co_resident
     other = b.co_resident if winner == b.resident else b.resident
     replayed = billing.start_payment(winner, charge.id, "try-1")
+    production = compose_services(b.uow, TestPasswordHasher(), clock=b.clock)
+    assert not production.billing.payment_detail(winner, replayed.id).can_simulate
+    assert replayed.can_simulate
+    assert billing.history(winner, b.account)[0].can_simulate
+    assert not billing.history(other, b.account)[0].can_simulate
     assert replayed.id in results
     assert replayed.amount_minor == 160_050
     with pytest.raises(HiddenResource):

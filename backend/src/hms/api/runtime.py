@@ -40,6 +40,7 @@ def runtime_for(engine: Engine, settings: Settings) -> ApiRuntime:
             SummaryCache(settings.valkey_url.get_secret_value(), settings.summary_ttl)
             if settings.valkey_url
             else None,
+            demo_enabled=settings.demo_enabled,
         ),
         compose_services(PgUnitOfWork(engine), passwords, demo_enabled=settings.demo_enabled),
     )

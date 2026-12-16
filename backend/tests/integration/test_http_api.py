@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import jwt
@@ -183,8 +184,14 @@ def test_reports_announcements_and_cursor_scope(client: TestClient) -> None:
 
 @pytest.mark.parametrize("sweep_first", [False, True])
 def test_expiry_visible_before_sweep_and_committed_once(
-    client: TestClient, migrated_postgres: Engine, sweep_first: bool
+    client: TestClient,
+    migrated_postgres: Engine,
+    sweep_first: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr("hms.progress.MARKER", tmp_path / "progress")
+    monkeypatch.setattr("hms.progress._next_write", 0.0)
     resident = login(client, "resident")
     started = client.post(
         f"/v1/charges/{DEMO.charge}/payments", headers={**resident, "Idempotency-Key": "wait"}
@@ -196,6 +203,7 @@ def test_expiry_visible_before_sweep_and_committed_once(
         detail = client.get(f"/v1/charges/{DEMO.charge}", headers=resident).json()
         items = client.get(f"/v1/accounts/{DEMO.account}/charges", headers=resident).json()["items"]
         assert detail["status"] == "published"
+        assert client.get(url, headers=resident).json()["can_simulate"] is expected
         assert detail["has_pending_payment"] is expected
         assert [x["has_pending_payment"] for x in items] == [expected, False]
 
@@ -211,6 +219,7 @@ def test_expiry_visible_before_sweep_and_committed_once(
     check_pending(False)
     if sweep_first:
         assert expire_batch(migrated_postgres, SystemClock()) == 1
+        assert (tmp_path / "progress").is_file()
     response = client.post(url + "/simulate", headers=resident, json={"outcome": "succeeded"})
     assert response.status_code == 409
     assert expire_batch(migrated_postgres, SystemClock()) == 0
@@ -277,8 +286,20 @@ def test_payment_attempt_can_only_be_resolved_by_its_initiator(client: TestClien
     attempt = client.post(path, headers={**resident, "Idempotency-Key": "start"})
     assert attempt.status_code == 201
     location = attempt.headers["Location"]
+    assert attempt.json()["can_simulate"] is True
+    history = f"/v1/accounts/{DEMO.account}/payments?status=pending"
+    for viewer, allowed in (
+        (resident, True),
+        (co_resident, False),
+        (login(client, "specialist"), False),
+    ):
+        item = client.get(location, headers=viewer).json()
+        assert item["can_simulate"] is allowed
+        assert "actor_id" not in item
+        assert client.get(history, headers=viewer).json()["items"] == [item]
     denied = client.post(location + "/simulate", headers=co_resident, json={"outcome": "failed"})
     assert denied.status_code == 404
     assert client.get(location, headers=resident).json()["status"] == "pending"
     resolved = client.post(location + "/simulate", headers=resident, json={"outcome": "failed"})
     assert resolved.status_code == 200 and resolved.json()["status"] == "failed"
+    assert resolved.json()["can_simulate"] is False
