@@ -6,6 +6,11 @@
 flowchart TD
   A["Access · права и привязки"] -->|"Решение о доступе к счёту"| B["Billing · начисления и оплаты"]
   A -->|"Решение о доступе к дому"| P["Publications · публикации"]
+  A -->|"Автор и дом"| I["Личные обращения"]
+  O["Оператор HMS"] -->|"Назначения на дом"| A
+  I -->|"Ответ автору"| F["Персональная лента"]
+  B -->|"Начисления и свои платежи"| F
+  P -->|"Опубликованные материалы"| F
   B -->|"Результат попытки"| N["Notifications · доставка"]
   P -->|"Отчёт опубликован"| N
 ```
@@ -18,13 +23,15 @@ flowchart TD
 | Publications → Notifications | Публикуемый язык | ReportPublished с идентификатором дома, периода и ревизии |
 | Notifications → Mailpit | Антикоррупционный слой | Адаптер переводит внутренний запрос доставки в SMTP. Адрес подставляется после проверки действующей привязки. |
 
-Доступ читается через внутренний интерфейс Access. Остальные контексты хранят идентификаторы. События хранятся в outbox транзакции источника, worker передаёт их подписчикам после commit.
+Доступ читается через внутренний интерфейс Access. Остальные контексты хранят идентификаторы. События хранятся в outbox транзакции источника, relay передаёт их в RabbitMQ после commit.
 
 | Контекст | Зона серверного кода | Контейнеры |
 |---|---|---|
-| Access | `hms/access` | API и PostgreSQL |
-| Billing | `hms/billing` | API, PostgreSQL и worker для истечения попыток |
-| Publications | `hms/publications` | API, PostgreSQL, Valkey и worker для очистки сводок |
-| Notifications | `hms/notifications` | Worker, RabbitMQ, PostgreSQL для inbox и внешняя почтовая приёмка |
+| Access | `hms/application/access.py` | API и PostgreSQL |
+| Billing | `hms/application/billing.py` | API, PostgreSQL и expiry для истечения попыток |
+| Publications | `hms/application/publications.py` | API, PostgreSQL, Valkey и worker для очистки сводок |
+| Обращения, контакты и лента | `hms/api/portal.py` | API и PostgreSQL |
+| Организации, назначения и импорт | `hms/api/management.py` | API и PostgreSQL |
+| Notifications | `hms/application/delivery.py` | Worker, RabbitMQ, PostgreSQL для inbox и внешняя почтовая приёмка |
 
 Таблицы принадлежат своему контексту. PostgreSQL общий для атомарной записи и ссылочной целостности. Фоновый worker использует тот же серверный проект.
