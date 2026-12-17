@@ -288,7 +288,7 @@ function Home({ email }: { email: string }) {
                             </div>
                         </div>
                         <Requests
-                            key={account.id}
+                            key={"inquiries-" + account.id}
                             account={account}
                             zone={zone}
                             events={portal.data?.events ?? []}

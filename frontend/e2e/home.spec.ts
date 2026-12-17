@@ -35,6 +35,7 @@ test("главная, доступность и выбор счёта", async ({
     await page.getByRole("button", { name: /Сменить счёт/ }).click()
     await page.getByText(/100045822/).click()
     await expect(page.getByText("Начислений пока нет").first()).toBeVisible()
+    await expect(page.getByRole("button", { name: "Обращения", exact: true })).toHaveCount(1)
     await expect(page.getByText("Отопление", { exact: true })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Оплатить" })).toHaveCount(0)
     await page.getByRole("link", { name: "Расходы", exact: true }).click()
