@@ -62,8 +62,13 @@ export async function command<T>(path: string, schema: z.ZodType<T>, data?: obje
     )
 }
 
-export function useResource<T>(path: string | undefined, schema: z.ZodType<T>) {
-    return useQuery({ queryKey: ["resource", path], enabled: !!path, queryFn: () => read(path!, schema) })
+export function useResource<T>(path: string | undefined, schema: z.ZodType<T>, refetchInterval?: number) {
+    return useQuery({
+        queryKey: ["resource", path],
+        enabled: !!path,
+        refetchInterval,
+        queryFn: () => read(path!, schema),
+    })
 }
 
 export function useList<T>(

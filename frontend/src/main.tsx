@@ -41,7 +41,7 @@ import { month, money, date, statuses } from "./format"
 import { type Step, BillingDialog, BillActions, Breakdown, PaymentRow } from "./Billing"
 import { State, Logo, Dialog, Login, Activate } from "./common"
 import type { z } from "zod"
-import { Notifications, About, Detail, Costs, type Notice } from "./Resident"
+import { Requests, Notifications, About, Detail, Costs, type Notice } from "./Resident"
 import { Workspace } from "./Workspace"
 import "./style.css"
 import "./portal.css"
@@ -83,8 +83,8 @@ function Cabinet() {
 function Home({ email }: { email: string }) {
     const accounts = useList("me/accounts", AccountSummaryPage)
     const houses = useList("me/houses", HouseSummaryPage)
-    const portal = useResource("me/portal", Portal)
-    const [popup, show] = useState<Notice | "ask">()
+    const portal = useResource("me/portal", Portal, accounts.data?.length ? 30_000 : undefined)
+    const [popup, show] = useState<Notice | "list" | "new">()
     const [mode, switchMode] = useState<string>()
     const staff = houses.data?.filter((h) => h.roles.some((r) => r !== "resident")) ?? []
     const [chosen, setChosen] = useState("")
@@ -125,8 +125,9 @@ function Home({ email }: { email: string }) {
     ]
     const view = panels.find((x) => x === mode) ?? panels[0]
     const resident = view === "Житель"
+    const zone = houses.data?.find((h) => h.id === account?.house_id)?.timezone ?? "Asia/Omsk"
     if ((!accounts.data && !accounts.isError) || houses.isPending || portal.isPending) return <State />
-    if (houses.error || portal.error)
+    if (houses.error || (portal.error && !portal.data))
         return <State error={houses.error ?? portal.error} retry={() => void cache.invalidateQueries()} />
     return (
         <>
@@ -174,13 +175,13 @@ function Home({ email }: { email: string }) {
                                         ["news", "report"].includes(item.kind)
                                     ))
                                         choose(item.account_id)
-                                    location.hash = {
-                                        news: "news",
-                                        report: "expenses",
-                                        bill: "charges",
-                                        attempt: "history",
-                                        inquiry: "company",
-                                    }[item.kind]
+                                    if (item.kind !== "inquiry")
+                                        location.hash = {
+                                            news: "news",
+                                            report: "expenses",
+                                            bill: "charges",
+                                            attempt: "history",
+                                        }[item.kind]
                                     show(item)
                                 }}
                             />
@@ -284,28 +285,34 @@ function Home({ email }: { email: string }) {
                                     <b>{account.number}</b>
                                     {copied ? <Check /> : <Copy />}
                                 </button>
-                                {section !== "company" && (
-                                    <Button onClick={() => show("ask")}>Обратиться</Button>
-                                )}
                             </div>
                         </div>
-                        {popup && <Detail item={popup} account={account} close={() => show(undefined)} />}
+                        <Requests
+                            key={account.id}
+                            account={account}
+                            zone={zone}
+                            events={portal.data?.events ?? []}
+                            open={() => show("list")}
+                            view={
+                                typeof popup === "string"
+                                    ? popup
+                                    : popup?.kind === "inquiry"
+                                      ? popup.target
+                                      : undefined
+                            }
+                            close={() => show(undefined)}
+                        />
+                        {popup && typeof popup !== "string" && popup.kind !== "inquiry" && (
+                            <Detail item={popup} account={account} close={() => show(undefined)} />
+                        )}
                         {section === "company" && (
                             <div className="single">
-                                <About id={account.house_id} ask={() => show("ask")} />
+                                <About id={account.house_id} ask={() => show("new")} />
                             </div>
                         )}
                         {alert && <p role="alert">{alert}</p>}
                         {section !== "company" && (
-                            <Dashboard
-                                key={account.id}
-                                account={account}
-                                section={section}
-                                zone={
-                                    houses.data?.find((h) => h.id === account.house_id)?.timezone ??
-                                    "Asia/Omsk"
-                                }
-                            />
+                            <Dashboard key={account.id} account={account} section={section} zone={zone} />
                         )}
                     </>
                 )}

@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { z } from "zod"
-import { Bell } from "lucide-react"
-import { Button, Popover } from "antd"
+import { ArrowLeft, Bell, MessageSquareText, Plus } from "lucide-react"
+import { Button, Drawer, Popover } from "antd"
 import { useResource, command, cache, message, type Account } from "./api/client"
 import { Announcement, Company, Event, Inquiries, ReportDetail, Saved } from "./api/schemas"
 import { date, money, month } from "./format"
@@ -29,7 +29,7 @@ export function About({ id, ask }: { id: string; ask: () => void }) {
             <div className="bar">
                 <h1>{org.name}</h1>
                 <Button type="primary" onClick={ask}>
-                    Обратиться
+                    Написать в компанию
                 </Button>
             </div>
             <p>{org.description}</p>
@@ -65,6 +65,14 @@ export function About({ id, ask }: { id: string; ask: () => void }) {
     )
 }
 
+async function markSeen(items: string[]) {
+    for (let offset = 0; offset < items.length; offset += 500)
+        await command("me/seen", Saved, {
+            keys: items.slice(offset, offset + 500),
+        })
+    await cache.invalidateQueries({ queryKey: ["resource", "me/portal"] })
+}
+
 export function Notifications({
     events,
     go,
@@ -82,11 +90,7 @@ export function Notifications({
     async function mark(items: Notice[]) {
         setProblem("")
         try {
-            for (let offset = 0; offset < items.length; offset += 500)
-                await command("me/seen", Saved, {
-                    keys: items.slice(offset, offset + 500).map((e) => e.event_key),
-                })
-            await cache.invalidateQueries({ queryKey: ["resource", "me/portal"] })
+            await markSeen(items.map((e) => e.event_key))
         } catch (err) {
             setProblem(message(err))
         }
@@ -121,7 +125,7 @@ export function Notifications({
                                 onClick={() => {
                                     setOpen(false)
                                     go(item)
-                                    if (!item.seen) void mark([item])
+                                    if (!item.seen && item.kind !== "inquiry") void mark([item])
                                 }}
                             >
                                 {item.title}
@@ -182,21 +186,11 @@ export function Costs({ report }: { report: z.infer<typeof ReportDetail> }) {
     )
 }
 const colors = ["#cf3329", "#fa7653", "#ffb65c", "#995167", "#653142"]
-export function Detail({
-    item,
-    account,
-    close,
-}: {
-    item: Notice | "ask"
-    account: Account
-    close: () => void
-}) {
-    const kind = item === "ask" ? "inquiry" : item.kind
-    const id = item === "ask" ? "" : item.target
+export function Detail({ item, account, close }: { item: Notice; account: Account; close: () => void }) {
+    const kind = item.kind
+    const id = item.target
     const news = useResource(kind === "news" ? "announcements/" + id : undefined, Announcement)
     const report = useResource(kind === "report" ? "reports/" + id : undefined, ReportDetail)
-    const path = "accounts/" + account.id + "/inquiries"
-    const requests = useResource(kind === "inquiry" ? path : undefined, Inquiries)
     if (kind === "bill" || kind === "attempt")
         return <BillingDialog initial={{ kind, id }} account={account} close={close} />
     if (kind === "news")
@@ -221,31 +215,122 @@ export function Detail({
                 {report.data ? <Costs report={report.data} /> : <State error={report.error} />}
             </Dialog>
         )
-    const rows = requests.data?.items.filter((r) => !id || id === r.id)
+    return null
+}
+
+type Inbox = { account: Account; zone: string; events: Notice[]; close: () => void }
+
+export function Requests({ open, view, events, ...props }: Inbox & { open: () => void; view?: string }) {
+    const unread = events.filter((e) => e.kind === "inquiry" && e.account_id === props.account.id && !e.seen)
     return (
-        <Dialog title={id ? "Ответ на обращение" : "Обратиться в компанию"} close={close}>
-            <p>
+        <>
+            <button
+                className="inquiry-button"
+                aria-label="Обращения"
+                title="Обращения"
+                aria-haspopup="dialog"
+                aria-expanded={!!view}
+                aria-description={unread.length ? "Непрочитанных ответов: " + unread.length : undefined}
+                onClick={open}
+            >
+                <MessageSquareText />
+                <span>Обращения</span>
+                {!!unread.length && <b>{unread.length}</b>}
+            </button>
+            {view && <InboxDrawer {...props} events={unread} initial={view} />}
+        </>
+    )
+}
+
+function InboxDrawer({ account, zone, events, close, initial }: Inbox & { initial: string }) {
+    const [page, setPage] = useState(initial)
+    const [error, setError] = useState("")
+    const path = "accounts/" + account.id + "/inquiries"
+    const query = useResource(path, Inquiries, 30_000)
+    const rows = query.data?.items
+    const selected = rows?.find((r) => r.id === page)
+    const unreadKey =
+        !query.error && selected?.reply ? events.find((e) => e.target === page)?.event_key : undefined
+    useEffect(() => {
+        setError("")
+        if (unreadKey) void markSeen([unreadKey]).catch((err) => setError(message(err)))
+    }, [unreadKey])
+    const stamp = (value: string | null) =>
+        value &&
+        new Date(value).toLocaleString("ru-RU", {
+            timeZone: zone,
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        })
+    return (
+        <Drawer open onClose={close} title="Мои обращения" size={440} className="inbox">
+            <p className="inbox-address">
                 {account.address}, кв. {account.unit_number}
             </p>
-            {!id && <Send path={path} />}
-            {!rows ? (
-                <State error={requests.error} />
+            {page === "list" ? (
+                <Button block type="primary" size="large" icon={<Plus />} onClick={() => setPage("new")}>
+                    Новое обращение
+                </Button>
             ) : (
-                rows.map((r) => (
-                    <article className="letter" key={r.id}>
-                        <small>
-                            {date(r.created_at, "Asia/Omsk")} · {r.reply ? "Получен ответ" : "Отправлено"}
-                        </small>
-                        <p>{r.body}</p>
-                        {r.reply && (
-                            <blockquote>
-                                <strong>Ответ · {date(r.answered_at, "Asia/Omsk")}</strong>
-                                <p>{r.reply}</p>
-                            </blockquote>
-                        )}
-                    </article>
-                ))
+                <button className="text inline" onClick={() => setPage("list")}>
+                    <ArrowLeft />
+                    Все обращения
+                </button>
             )}
-        </Dialog>
+            {error && <p role="alert">{error}</p>}
+            {page === "new" ? (
+                <section>
+                    <h2>Новое обращение</h2>
+                    <Send path={path} onSent={setPage} />
+                </section>
+            ) : !rows || query.error ? (
+                <State error={query.error} retry={() => void query.refetch()} />
+            ) : page === "list" ? (
+                <>
+                    {!rows.length && (
+                        <p className="inbox-empty">
+                            Пока нет обращений. Здесь появятся ваши вопросы и ответы компании.
+                        </p>
+                    )}
+                    {rows.map((r) => (
+                        <button key={r.id} className="inbox-row" onClick={() => setPage(r.id)}>
+                            <span className="inline">
+                                <span className={r.reply ? "answered" : "waiting"}>
+                                    {r.reply ? "Получен ответ" : "Ожидает ответа"}
+                                </span>
+                                {events.some((e) => e.target === r.id) && <strong>Новое</strong>}
+                            </span>
+                            <span className="excerpt">{r.body}</span>
+                            {r.reply && <span className="excerpt muted">Ответ · {r.reply}</span>}
+                            <small>{stamp(r.answered_at ?? r.created_at)}</small>
+                        </button>
+                    ))}
+                </>
+            ) : selected ? (
+                <article aria-live="polite">
+                    <div className="bubble question">
+                        <strong>Вы</strong>
+                        <p>{selected.body}</p>
+                        <small>{stamp(selected.created_at)}</small>
+                    </div>
+                    {selected.reply ? (
+                        <div className="bubble">
+                            <strong>Ответ компании</strong>
+                            <p>{selected.reply}</p>
+                            <small>{stamp(selected.answered_at)}</small>
+                        </div>
+                    ) : (
+                        <p className="waiting">Ожидает ответа</p>
+                    )}
+                </article>
+            ) : query.isFetching ? (
+                <State />
+            ) : (
+                <p>Обращение недоступно.</p>
+            )}
+        </Drawer>
     )
 }

@@ -84,13 +84,24 @@ export function Submit({
     )
 }
 
-export function Send({ path, reply = false }: { path: string; reply?: boolean }) {
+export function Send({
+    path,
+    reply = false,
+    onSent,
+}: {
+    path: string
+    reply?: boolean
+    onSent?: (id: string) => void
+}) {
     return (
         <Submit
             label={reply ? "Ответить" : "Отправить"}
             reset
             success="Отправлено"
-            run={(data) => write(path, { body: data.get("body") }, Saved)}
+            run={async (data) => {
+                const saved = await write(path, { body: data.get("body") }, Saved)
+                onSent?.(saved.id)
+            }}
         >
             <textarea
                 name="body"
