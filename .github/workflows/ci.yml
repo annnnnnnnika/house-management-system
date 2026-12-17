@@ -115,7 +115,7 @@ jobs:
 
   web-contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -131,7 +131,14 @@ jobs:
             jq -e '.services | (.api.ports == null or .api.ports == []) and
               .api.environment.PUBLIC_ORIGIN == "http://localhost:8123" and
               .web.ports[0].published == "8123"'
-          docker compose -f compose.yaml -f compose.web.yaml run --rm --no-deps web nginx -t
+          export COMPOSE_FILE=compose.yaml:compose.web.yaml
+          docker compose up --wait --wait-timeout 120 --build web
+          docker compose exec -T web nginx -t
+      - name: Exercise resident dashboard through Nginx
+        working-directory: frontend
+        run: CHROME_BIN="$(command -v google-chrome)" npm run e2e
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.web.yaml down --volumes
 
   contract-lint:
     runs-on: ubuntu-latest

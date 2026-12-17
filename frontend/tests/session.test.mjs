@@ -81,3 +81,10 @@ test("network failure allows explicit recovery, foreign origins are rejected", a
   assert.equal(calls, 3)
   session.dispose()
 })
+
+test("unauthenticated bootstrap does not repeatedly remount the app", async () => {
+  const session = createSession(() => assert.fail("unexpected cache reset"))
+  globalThis.fetch = async () => unauthorized()
+  await assert.rejects(session.request("/v1/me"), { status: 401 })
+  session.dispose()
+})

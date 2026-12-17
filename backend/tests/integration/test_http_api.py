@@ -264,8 +264,8 @@ def test_charge_summary_and_detail_match_resident_requirements(client: TestClien
     listing = client.get(charges, headers=resident)
     assert listing.status_code == 200
     assert [(item["period"], item["status"]) for item in listing.json()["items"]] == [
-        ("2025-02", "published"),
-        ("2025-01", "paid"),
+        ("2026-11", "published"),
+        ("2026-10", "paid"),
     ]
     assert client.get(charges, params={"period": "2025-13"}, headers=resident).status_code == 422
     empty = client.get(charges, params={"period": "2025-04"}, headers=resident)
@@ -274,7 +274,7 @@ def test_charge_summary_and_detail_match_resident_requirements(client: TestClien
     detail = client.get(f"/v1/charges/{DEMO.charge}", headers=resident)
     assert detail.status_code == 200
     assert detail.json()["account_id"] == str(DEMO.account)
-    assert detail.json()["period"] == "2025-02"
+    assert detail.json()["period"] == "2026-11"
     assert detail.json()["balance_minor"] == detail.json()["total_minor"] == 160050
     assert sum(line["amount_minor"] for line in detail.json()["lines"]) == 160050
 

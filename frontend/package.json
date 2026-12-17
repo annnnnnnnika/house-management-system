@@ -5,13 +5,35 @@
   "type": "module",
   "scripts": {
     "generate": "node generate.mjs",
-    "test": "node generate.mjs --check && tsc --noEmit && node --test tests/*.test.mjs"
+    "test": "node generate.mjs --check && tsc --noEmit && node --test tests/*.test.mjs && vitest run src",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@tanstack/react-query": "5.108.7",
+    "antd": "6.7.4",
+    "lucide-react": "1.93.0",
+    "papaparse": "5.7.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "read-excel-file": "6.0.3",
     "zod": "4.1.12"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/papaparse": "5.5.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "axe-core": "4.14.1",
+    "jsdom": "27.4.0",
     "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
     "yaml": "2.9.0"
   }
 }

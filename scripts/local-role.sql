@@ -36,3 +36,10 @@ GRANT SELECT (id,house_id,closed_at) ON account TO hms_worker;
 GRANT SELECT (id,account_id,version) ON charge TO hms_worker;
 GRANT SELECT (id,actor_id,charge_id,status) ON payment TO hms_worker;
 GRANT SELECT (id,house_id,status,version) ON report TO hms_worker;
+
+GRANT SELECT ON platform_operator TO hms_api;
+GRANT SELECT, INSERT, UPDATE ON contact, subscription TO hms_api;
+GRANT SELECT, INSERT ON notification_seen, organization, unit TO hms_api;
+GRANT SELECT, INSERT, UPDATE(reply, responder, answered_at) ON inquiry TO hms_api;
+GRANT INSERT ON house, account, staff_grant TO hms_api;
+GRANT UPDATE(revoked_at) ON staff_grant TO hms_api;

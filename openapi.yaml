@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: HMS API
   version: 0.13.0
-  description: Контракт кабинета жильца и рабочей области УК или ТСЖ.
+  description: Кабинет жильца, рабочая область УК или ТСЖ и панель оператора HMS.
   license:
     name: MIT
     identifier: MIT
@@ -13,7 +13,7 @@ paths:
   /v1/auth/register:
     post:
       operationId: register
-      summary: register
+      summary: Зарегистрироваться
       description: Доступ — Гость. Требование — FR-01.1.
       security: []
       responses:
@@ -55,7 +55,7 @@ paths:
   /v1/auth/token:
     post:
       operationId: token
-      summary: token
+      summary: Войти
       description: Доступ — Гость. Требование — FR-01.2, NFR-02.
       security: []
       responses:
@@ -102,7 +102,7 @@ paths:
   /v1/auth/refresh:
     post:
       operationId: refresh
-      summary: refresh
+      summary: Обновить сессию
       description: Доступ — Refresh cookie. Требование — NFR-02.
       security:
       - refreshCookie: []
@@ -147,7 +147,7 @@ paths:
   /v1/auth/logout:
     post:
       operationId: logout
-      summary: logout
+      summary: Выйти
       description: Доступ — Refresh cookie. Требование — NFR-02.
       security: []
       responses:
@@ -179,7 +179,7 @@ paths:
   /v1/me:
     get:
       operationId: me
-      summary: me
+      summary: Получить профиль
       description: Доступ — Любой. Требование — FR-01.2.
       security:
       - bearerAuth: []
@@ -207,7 +207,7 @@ paths:
   /v1/me/accounts:
     get:
       operationId: my_accounts
-      summary: my accounts
+      summary: Получить свои счета
       description: Доступ — Жилец. Требование — FR-01.2, FR-01.4.
       security:
       - bearerAuth: []
@@ -225,9 +225,9 @@ paths:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
                   house_id: 10000000-0000-4000-8000-000000000001
-                  number: DEMO-001
+                  number: '100045821'
                   unit_number: '12'
-                  address: Омск, ул. Демонстрационная, 12
+                  address: Омск, ул. Янтарная аллея, 12
                 next_cursor: null
         '401':
           $ref: '#/components/responses/Error401'
@@ -258,7 +258,7 @@ paths:
   /v1/me/houses:
     get:
       operationId: my_houses
-      summary: my houses
+      summary: Получить дома и роли
       description: Доступ — Любой. Требование — FR-01.2, FR-05.1.
       security:
       - bearerAuth: []
@@ -275,7 +275,7 @@ paths:
               example:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
-                  address: Омск, ул. Демонстрационная, 12
+                  address: Омск, ул. Янтарная аллея, 12
                   timezone: Asia/Omsk
                   roles:
                   - resident
@@ -309,18 +309,21 @@ paths:
   /v1/accounts/{id}/invitations:
     post:
       operationId: issue_invitation
-      summary: issue invitation
+      summary: Выдать приглашение жильцу
       description: Доступ — Представитель дома. Требование — FR-07.1–2, FR-07.4.
       security:
       - bearerAuth: []
       responses:
-        '201':
+        '200':
           description: Операция выполнена
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
-            Location:
-              $ref: '#/components/headers/Location'
+            Cache-Control:
+              description: Одноразовый код нельзя кешировать
+              schema:
+                type: string
+                example: no-store
           content:
             application/json:
               schema:
@@ -364,18 +367,16 @@ paths:
   /v1/invitations/redeem:
     post:
       operationId: redeem_invitation
-      summary: redeem invitation
+      summary: Активировать приглашение
       description: Доступ — Жилец. Требование — FR-01.3–4, FR-07.4.
       security:
       - bearerAuth: []
       responses:
-        '201':
+        '200':
           description: Операция выполнена
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
-            Location:
-              $ref: '#/components/headers/Location'
           content:
             application/json:
               schema:
@@ -384,7 +385,7 @@ paths:
                 id: 10000000-0000-4000-8000-000000000001
                 user_id: 10000000-0000-4000-8000-000000000001
                 account_id: 10000000-0000-4000-8000-000000000001
-                created_at: '2025-02-01T04:30:00Z'
+                created_at: '2026-12-01T04:30:00Z'
                 revoked_at: null
         '400':
           $ref: '#/components/responses/Error400'
@@ -411,7 +412,7 @@ paths:
   /v1/accounts/{id}/memberships:
     get:
       operationId: memberships
-      summary: memberships
+      summary: Получить привязки счёта
       description: Доступ — Представитель дома. Требование — FR-07.3.
       security:
       - bearerAuth: []
@@ -431,7 +432,7 @@ paths:
                   email: resident@hms.example
                   user_id: 10000000-0000-4000-8000-000000000001
                   account_id: 10000000-0000-4000-8000-000000000001
-                  created_at: '2025-02-01T04:30:00Z'
+                  created_at: '2026-12-01T04:30:00Z'
                   revoked_at: null
                 next_cursor: null
         '401':
@@ -473,7 +474,7 @@ paths:
   /v1/memberships/{id}:
     delete:
       operationId: revoke_membership
-      summary: revoke membership
+      summary: Отозвать привязку
       description: Доступ — Представитель дома. Требование — FR-07.3–4, FR-01.4.
       security:
       - bearerAuth: []
@@ -516,7 +517,7 @@ paths:
   /v1/houses/{id}/accounts:
     get:
       operationId: house_accounts
-      summary: house accounts
+      summary: Найти счета дома
       description: Доступ — Сотрудник дома. Требование — FR-05.1, FR-07.1.
       security:
       - bearerAuth: []
@@ -534,9 +535,9 @@ paths:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
                   house_id: 10000000-0000-4000-8000-000000000001
-                  number: DEMO-001
+                  number: '100045821'
                   unit_number: '12'
-                  address: Омск, ул. Демонстрационная, 12
+                  address: Омск, ул. Янтарная аллея, 12
                 next_cursor: null
         '401':
           $ref: '#/components/responses/Error401'
@@ -579,12 +580,12 @@ paths:
         required: false
         schema:
           type: string
-          example: DEMO-001
+          example: '100045821'
           maxLength: 64
   /v1/accounts/{id}/charges:
     get:
       operationId: charges
-      summary: charges
+      summary: Получить начисления по счёту
       description: Доступ — Жилец счёта, специалист дома. Требование — FR-02.1–3,
         FR-05.1, FR-05.4.
       security:
@@ -603,8 +604,8 @@ paths:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
                   account_id: 10000000-0000-4000-8000-000000000001
-                  period: 2025-02
-                  status: draft
+                  period: 2026-11
+                  status: published
                   total_minor: 160050
                   balance_minor: 160050
                   has_pending_payment: false
@@ -651,7 +652,7 @@ paths:
         required: false
         schema:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
       - name: status
         in: query
@@ -665,7 +666,7 @@ paths:
           - paid
     post:
       operationId: create_charge
-      summary: create charge
+      summary: Создать черновик начисления
       description: Доступ — Специалист дома. Требование — FR-05.2–3.
       security:
       - bearerAuth: []
@@ -686,7 +687,7 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 account_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
@@ -696,6 +697,12 @@ paths:
                 - id: 10000000-0000-4000-8000-000000000001
                   name: Отопление
                   amount_minor: 125000
+                - id: 10000000-0000-4000-8000-000000000002
+                  name: Содержание жилья
+                  amount_minor: 30050
+                - id: 10000000-0000-4000-8000-000000000003
+                  name: Вывоз мусора
+                  amount_minor: 5000
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -728,14 +735,18 @@ paths:
             schema:
               $ref: '#/components/schemas/ChargeDraftInput'
             example:
-              period: 2025-02
+              period: 2026-11
               lines:
               - name: Отопление
                 amount_minor: 125000
+              - name: Содержание жилья
+                amount_minor: 30050
+              - name: Вывоз мусора
+                amount_minor: 5000
   /v1/charges/{id}:
     get:
       operationId: charge
-      summary: charge
+      summary: Открыть квитанцию
       description: Доступ — Жилец счёта, специалист дома. Требование — FR-02.2, FR-02.4,
         FR-05.4.
       security:
@@ -755,8 +766,8 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 account_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
-                status: draft
+                period: 2026-11
+                status: published
                 total_minor: 160050
                 balance_minor: 160050
                 has_pending_payment: false
@@ -765,6 +776,12 @@ paths:
                 - id: 10000000-0000-4000-8000-000000000001
                   name: Отопление
                   amount_minor: 125000
+                - id: 10000000-0000-4000-8000-000000000002
+                  name: Содержание жилья
+                  amount_minor: 30050
+                - id: 10000000-0000-4000-8000-000000000003
+                  name: Вывоз мусора
+                  amount_minor: 5000
         '401':
           $ref: '#/components/responses/Error401'
         '403':
@@ -788,7 +805,7 @@ paths:
         example: 0981f56c-adca-579d-ba27-c54773f4303f
     patch:
       operationId: revise_charge
-      summary: revise charge
+      summary: Изменить черновик начисления
       description: Доступ — Специалист дома. Требование — FR-05.2–3.
       security:
       - bearerAuth: []
@@ -807,16 +824,22 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 account_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 status: draft
                 total_minor: 160050
                 balance_minor: 160050
                 has_pending_payment: false
-                version: 1
+                version: 2
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
                   name: Отопление
                   amount_minor: 125000
+                - id: 10000000-0000-4000-8000-000000000002
+                  name: Содержание жилья
+                  amount_minor: 30050
+                - id: 10000000-0000-4000-8000-000000000003
+                  name: Вывоз мусора
+                  amount_minor: 5000
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -862,10 +885,14 @@ paths:
               lines:
               - name: Отопление
                 amount_minor: 125000
+              - name: Содержание жилья
+                amount_minor: 30050
+              - name: Вывоз мусора
+                amount_minor: 5000
   /v1/charges/{id}/publish:
     post:
       operationId: publish_charge
-      summary: publish charge
+      summary: Опубликовать начисление
       description: Доступ — Специалист дома. Требование — FR-05.2–3.
       security:
       - bearerAuth: []
@@ -884,16 +911,22 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 account_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
-                status: draft
+                period: 2026-11
+                status: published
                 total_minor: 160050
                 balance_minor: 160050
                 has_pending_payment: false
-                version: 1
+                version: 2
                 lines:
                 - id: 10000000-0000-4000-8000-000000000001
                   name: Отопление
                   amount_minor: 125000
+                - id: 10000000-0000-4000-8000-000000000002
+                  name: Содержание жилья
+                  amount_minor: 30050
+                - id: 10000000-0000-4000-8000-000000000003
+                  name: Вывоз мусора
+                  amount_minor: 5000
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -946,7 +979,7 @@ paths:
   /v1/charges/{id}/payments:
     post:
       operationId: start_payment
-      summary: start payment
+      summary: Начать демо-оплату
       description: Доступ — Жилец счёта. Требование — FR-04.1–3.
       security:
       - bearerAuth: []
@@ -965,8 +998,8 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 charge_id: 10000000-0000-4000-8000-000000000001
-                amount_minor: 125000
-                created_at: '2025-02-01T04:30:00Z'
+                amount_minor: 160050
+                created_at: '2026-12-01T04:30:00Z'
                 status: pending
                 can_simulate: true
                 reason: null
@@ -1012,7 +1045,7 @@ paths:
   /v1/payments/{id}:
     get:
       operationId: payment
-      summary: payment
+      summary: Открыть попытку оплаты
       description: Доступ — Жилец счёта, специалист дома. Требование — FR-04.3–4,
         FR-05.4.
       security:
@@ -1030,8 +1063,8 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 charge_id: 10000000-0000-4000-8000-000000000001
-                amount_minor: 125000
-                created_at: '2025-02-01T04:30:00Z'
+                amount_minor: 160050
+                created_at: '2026-12-01T04:30:00Z'
                 status: pending
                 can_simulate: true
                 reason: null
@@ -1059,7 +1092,7 @@ paths:
   /v1/accounts/{id}/payments:
     get:
       operationId: payments
-      summary: payments
+      summary: Получить историю платежей
       description: Доступ — Жилец счёта, специалист дома. Требование — FR-04.3–4,
         FR-05.4.
       security:
@@ -1078,8 +1111,8 @@ paths:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
                   charge_id: 10000000-0000-4000-8000-000000000001
-                  amount_minor: 125000
-                  created_at: '2025-02-01T04:30:00Z'
+                  amount_minor: 160050
+                  created_at: '2026-12-01T04:30:00Z'
                   status: pending
                   can_simulate: true
                   reason: null
@@ -1125,7 +1158,7 @@ paths:
         required: false
         schema:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
       - name: status
         in: query
@@ -1140,7 +1173,7 @@ paths:
   /v1/payments/{id}/simulate:
     post:
       operationId: simulate_payment
-      summary: simulate payment
+      summary: Подтвердить результат демо-оплаты
       description: Доступ — Инициатор с привязкой. Требование — FR-04.2–4.
       security:
       - bearerAuth: []
@@ -1157,8 +1190,8 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 charge_id: 10000000-0000-4000-8000-000000000001
-                amount_minor: 125000
-                created_at: '2025-02-01T04:30:00Z'
+                amount_minor: 160050
+                created_at: '2026-12-01T04:30:00Z'
                 status: succeeded
                 can_simulate: false
                 reason: null
@@ -1198,7 +1231,7 @@ paths:
   /v1/houses/{id}/reports:
     get:
       operationId: reports
-      summary: reports
+      summary: Получить отчёты дома
       description: Доступ — Жилец дома, представитель дома. Требование — FR-03.3–4.
       security:
       - bearerAuth: []
@@ -1216,11 +1249,11 @@ paths:
                 items:
                 - id: 10000000-0000-4000-8000-000000000001
                   house_id: 10000000-0000-4000-8000-000000000001
-                  period: 2025-02
+                  period: 2026-11
                   revision: 1
                   version: 1
-                  status: draft
-                  total_minor: 520000
+                  status: published
+                  total_minor: 125000
                   previous_report_id: null
                   replacement_reason: null
                 next_cursor: null
@@ -1265,7 +1298,7 @@ paths:
         required: false
         schema:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
       - name: status
         in: query
@@ -1279,7 +1312,7 @@ paths:
           - superseded
     post:
       operationId: create_report
-      summary: create report
+      summary: Создать черновик отчёта
       description: Доступ — Представитель дома. Требование — FR-03.1–2.
       security:
       - bearerAuth: []
@@ -1300,11 +1333,11 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 house_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 revision: 1
                 version: 1
                 status: draft
-                total_minor: 520000
+                total_minor: 125000
                 previous_report_id: null
                 replacement_reason: null
                 expenses:
@@ -1345,7 +1378,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReportDraftInput'
             example:
-              period: 2025-02
+              period: 2026-11
               expenses:
               - category: Уборка подъезда
                 explanation: Работы за период
@@ -1353,7 +1386,7 @@ paths:
   /v1/reports/{id}:
     get:
       operationId: report
-      summary: report
+      summary: Открыть отчёт о расходах
       description: Доступ — Жилец дома, представитель дома. Требование — FR-03.3–4.
       security:
       - bearerAuth: []
@@ -1372,11 +1405,11 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 house_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 revision: 1
                 version: 1
-                status: draft
-                total_minor: 520000
+                status: published
+                total_minor: 125000
                 previous_report_id: null
                 replacement_reason: null
                 expenses:
@@ -1408,7 +1441,7 @@ paths:
         example: 2bf3b4a4-9205-57a6-9532-8b54cc92b348
     patch:
       operationId: revise_report
-      summary: revise report
+      summary: Изменить черновик отчёта
       description: Доступ — Представитель дома. Требование — FR-03.1–2, FR-03.4.
       security:
       - bearerAuth: []
@@ -1427,11 +1460,11 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 house_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 revision: 1
-                version: 1
+                version: 2
                 status: draft
-                total_minor: 520000
+                total_minor: 125000
                 previous_report_id: null
                 replacement_reason: null
                 expenses:
@@ -1489,7 +1522,7 @@ paths:
   /v1/reports/{id}/publish:
     post:
       operationId: publish_report
-      summary: publish report
+      summary: Опубликовать отчёт
       description: Доступ — Представитель дома. Требование — FR-03.2–4.
       security:
       - bearerAuth: []
@@ -1508,11 +1541,11 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 house_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
+                period: 2026-11
                 revision: 1
-                version: 1
-                status: draft
-                total_minor: 520000
+                version: 2
+                status: published
+                total_minor: 125000
                 previous_report_id: null
                 replacement_reason: null
                 expenses:
@@ -1573,7 +1606,7 @@ paths:
   /v1/reports/{id}/revisions:
     post:
       operationId: create_revision
-      summary: create revision
+      summary: Создать новую редакцию отчёта
       description: Доступ — Представитель дома. Требование — FR-03.4.
       security:
       - bearerAuth: []
@@ -1594,13 +1627,13 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 house_id: 10000000-0000-4000-8000-000000000001
-                period: 2025-02
-                revision: 1
+                period: 2026-11
+                revision: 2
                 version: 1
                 status: draft
-                total_minor: 520000
-                previous_report_id: null
-                replacement_reason: null
+                total_minor: 125000
+                previous_report_id: 10000000-0000-4000-8000-000000000002
+                replacement_reason: Уточнение расходов
                 expenses:
                 - id: 10000000-0000-4000-8000-000000000001
                   category: Уборка подъезда
@@ -1643,7 +1676,7 @@ paths:
   /v1/houses/{id}/announcements:
     get:
       operationId: announcements
-      summary: announcements
+      summary: Получить объявления дома
       description: Доступ — Жилец дома, представитель дома. Требование — FR-06.3–4.
       security:
       - bearerAuth: []
@@ -1664,9 +1697,9 @@ paths:
                   title: Проверка отопления
                   body: Ожидается осмотр оборудования
                   version: 1
-                  status: draft
-                  published_at: null
-                  archived_at: null
+                  status: published
+                  published_at: '2026-12-01T04:30:00Z'
+                  archived_at: '2026-12-01T10:00:00Z'
                 next_cursor: null
         '401':
           $ref: '#/components/responses/Error401'
@@ -1716,7 +1749,7 @@ paths:
           - archived
     post:
       operationId: create_announcement
-      summary: create announcement
+      summary: Создать черновик объявления
       description: Доступ — Представитель дома. Требование — FR-06.1–2.
       security:
       - bearerAuth: []
@@ -1778,7 +1811,7 @@ paths:
   /v1/announcements/{id}:
     get:
       operationId: announcement
-      summary: announcement
+      summary: Открыть объявление
       description: Доступ — Жилец дома, представитель дома. Требование — FR-06.2–4.
       security:
       - bearerAuth: []
@@ -1800,9 +1833,9 @@ paths:
                 title: Проверка отопления
                 body: Ожидается осмотр оборудования
                 version: 1
-                status: draft
-                published_at: null
-                archived_at: null
+                status: published
+                published_at: '2026-12-01T04:30:00Z'
+                archived_at: '2026-12-01T10:00:00Z'
         '401':
           $ref: '#/components/responses/Error401'
         '403':
@@ -1826,7 +1859,7 @@ paths:
         example: 1e19eb67-c7f3-55b9-b594-ac2a2befebd2
     patch:
       operationId: revise_announcement
-      summary: revise announcement
+      summary: Изменить черновик объявления
       description: Доступ — Представитель дома. Требование — FR-06.1–2.
       security:
       - bearerAuth: []
@@ -1847,7 +1880,7 @@ paths:
                 house_id: 10000000-0000-4000-8000-000000000001
                 title: Проверка отопления
                 body: Ожидается осмотр оборудования
-                version: 1
+                version: 2
                 status: draft
                 published_at: null
                 archived_at: null
@@ -1898,7 +1931,7 @@ paths:
   /v1/announcements/{id}/publish:
     post:
       operationId: publish_announcement
-      summary: publish announcement
+      summary: Опубликовать объявление
       description: Доступ — Представитель дома. Требование — FR-06.2–3.
       security:
       - bearerAuth: []
@@ -1919,10 +1952,10 @@ paths:
                 house_id: 10000000-0000-4000-8000-000000000001
                 title: Проверка отопления
                 body: Ожидается осмотр оборудования
-                version: 1
-                status: draft
-                published_at: null
-                archived_at: null
+                version: 2
+                status: published
+                published_at: '2026-12-01T04:30:00Z'
+                archived_at: '2026-12-01T10:00:00Z'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -1975,7 +2008,7 @@ paths:
   /v1/announcements/{id}/archive:
     post:
       operationId: archive_announcement
-      summary: archive announcement
+      summary: Архивировать объявление
       description: Доступ — Представитель дома. Требование — FR-06.4.
       security:
       - bearerAuth: []
@@ -1997,9 +2030,9 @@ paths:
                 title: Проверка отопления
                 body: Ожидается осмотр оборудования
                 version: 1
-                status: draft
-                published_at: null
-                archived_at: null
+                status: archived
+                published_at: '2026-12-01T04:30:00Z'
+                archived_at: '2026-12-01T10:00:00Z'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -2032,6 +2065,703 @@ paths:
             schema:
               $ref: '#/components/schemas/Empty'
             example: {}
+  /v1/me/portal:
+    get:
+      summary: Открыть персональную ленту
+      operationId: portal
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portal'
+              example:
+                operator: false
+                events:
+                - event_key: bill:ddf324d5-8bac-4217-991c-5057dd9632e4
+                  account_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  target: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  kind: bill
+                  title: Новое начисление
+                  created_at: '2026-12-01T10:00:00Z'
+                  seen: false
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: FR-09, FR-12. Доступные события пользователя и признак оператора HMS.
+  /v1/me/seen:
+    post:
+      summary: Отметить уведомления прочитанными
+      operationId: seen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Seen'
+            example:
+              keys:
+              - bill:ddf324d5-8bac-4217-991c-5057dd9632e4
+        required: true
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: FR-09. До 500 доступных ключей за запрос. Повтор безопасен.
+  /v1/accounts/{account_id}/inquiries:
+    get:
+      summary: Получить свои обращения по счёту
+      operationId: personal_inquiries
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inquiries'
+              example:
+                items:
+                - body: Не горит свет в подъезде
+                  id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  number: '0001'
+                  unit: '42'
+                  created_at: '2026-12-01T10:00:00Z'
+                  reply: null
+                  answered_at: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-10. Только автор с активной привязкой к счёту.
+    post:
+      summary: Отправить обращение
+      operationId: submit_inquiry
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+            example:
+              body: Не горит свет в подъезде
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-10. Жилец отправляет текст от 1 до 2 000 символов.
+  /v1/houses/{house_id}/inquiries:
+    get:
+      summary: Получить обращения дома
+      operationId: house_inquiries
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inquiries'
+              example:
+                items:
+                - body: Не горит свет в подъезде
+                  id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  number: '0001'
+                  unit: '42'
+                  created_at: '2026-12-01T10:00:00Z'
+                  reply: null
+                  answered_at: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-10. Только представитель закреплённого дома.
+  /v1/inquiries/{inquiry_id}/reply:
+    post:
+      summary: Ответить на обращение
+      operationId: reply
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: inquiry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Inquiry Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+            example:
+              body: Не горит свет в подъезде
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-10. Представитель отвечает один раз. При повторе возвращается 409.
+  /v1/houses/{house_id}/contact:
+    get:
+      summary: Открыть карточку организации
+      operationId: company
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+              example:
+                phone: Пример
+                email: Пример
+                office: Пример
+                hours: Пример
+                details: Пример
+                site: Пример
+                description: Пример
+                name: УК Север
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-08. Жилец или сотрудник дома получает сведения обслуживающей организации.
+    put:
+      summary: Изменить контакты организации
+      operationId: update_company
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+            example:
+              phone: Пример
+              email: Пример
+              office: Пример
+              hours: Пример
+              details: Пример
+              site: Пример
+              description: Пример
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-08. Представитель меняет общие контакты всех домов организации.
+  /v1/platform:
+    get:
+      summary: Получить реестр организаций, домов и сотрудников
+      operationId: platform
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+              example:
+                companies:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  name: УК Север
+                  tariff: 1
+                  enabled: true
+                buildings:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  organization_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  address: Омск, ул. Садовая, 7
+                  accounts: 1
+                staff:
+                - id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  house_id: ddf324d5-8bac-4217-991c-5057dd9632e4
+                  email: office@hms.example
+                  role: representative
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: FR-12. Оператор получает организации, дома, количество открытых счетов и назначения.
+  /v1/platform/organizations:
+    post:
+      summary: Подключить организацию
+      operationId: create_company
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationInput'
+            example:
+              tariff: 1
+              enabled: true
+              name: УК Север
+        required: true
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - bearerAuth: []
+      description: FR-12. Оператор задаёт название и начальные условия подписки.
+  /v1/platform/organizations/{org_id}:
+    put:
+      summary: Изменить подписку
+      operationId: subscription
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+            example:
+              tariff: 1
+              enabled: true
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-12. Тариф указывается в рублях за открытый счёт в месяц. Списание не выполняется.
+  /v1/platform/organizations/{org_id}/houses:
+    post:
+      summary: Добавить дом
+      operationId: add_house
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Address'
+            example:
+              address: Омск, ул. Садовая, 7
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-12. Оператор добавляет адрес в выбранную организацию.
+  /v1/platform/houses/{house_id}/staff:
+    post:
+      summary: Назначить сотрудника
+      operationId: add_staff
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Access'
+            example:
+              email: office@hms.example
+              role: representative
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-12. Оператор назначает зарегистрированного сотрудника на один дом.
+  /v1/platform/staff/{grant_id}/revoke:
+    post:
+      summary: Отозвать назначение
+      operationId: remove_staff
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: grant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Grant Id
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+              example:
+                id: ddf324d5-8bac-4217-991c-5057dd9632e4
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-12. Оператор отзывает конкретную роль в доме по идентификатору назначения.
+  /v1/houses/{house_id}/import:
+    post:
+      summary: Проверить или записать пакет данных
+      operationId: import_rows
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: house_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: House Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+            example:
+              kind: accounts
+              commit: false
+              rows:
+              - - '0001'
+                - '42'
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+              example:
+                count: 1
+                errors: []
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
 components:
   securitySchemes:
     bearerAuth:
@@ -2124,13 +2854,13 @@ components:
           format: uuid
         number:
           type: string
-          example: DEMO-001
+          example: '100045821'
         unit_number:
           type: string
           example: '12'
         address:
           type: string
-          example: Омск, ул. Демонстрационная, 12
+          example: Омск, ул. Янтарная аллея, 12
       required:
       - id
       - house_id
@@ -2147,7 +2877,7 @@ components:
           format: uuid
         address:
           type: string
-          example: Омск, ул. Демонстрационная, 12
+          example: Омск, ул. Янтарная аллея, 12
         timezone:
           type: string
           example: Asia/Omsk
@@ -2218,15 +2948,15 @@ components:
           format: uuid
         created_at:
           type: string
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
           format: date-time
         revoked_at:
           anyOf:
           - type: string
-            example: '2025-02-01T04:30:00Z'
+            example: '2026-12-01T04:30:00Z'
             format: date-time
           - type: 'null'
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
       required:
       - id
       - user_id
@@ -2254,15 +2984,15 @@ components:
           format: uuid
         created_at:
           type: string
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
           format: date-time
         revoked_at:
           anyOf:
           - type: string
-            example: '2025-02-01T04:30:00Z'
+            example: '2026-12-01T04:30:00Z'
             format: date-time
           - type: 'null'
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
       required:
       - email
       - id
@@ -2293,7 +3023,7 @@ components:
       properties:
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         lines:
           type: array
@@ -2328,7 +3058,7 @@ components:
           format: uuid
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         status:
           type: string
@@ -2400,7 +3130,7 @@ components:
           format: uuid
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         status:
           type: string
@@ -2461,7 +3191,7 @@ components:
           maximum: 99999999999
         created_at:
           type: string
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
           format: date-time
         status:
           type: string
@@ -2557,7 +3287,7 @@ components:
       properties:
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         expenses:
           type: array
@@ -2603,7 +3333,7 @@ components:
           format: uuid
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         revision:
           type: integer
@@ -2661,7 +3391,7 @@ components:
           format: uuid
         period:
           type: string
-          example: 2025-02
+          example: 2026-11
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
         revision:
           type: integer
@@ -2758,17 +3488,17 @@ components:
         published_at:
           anyOf:
           - type: string
-            example: '2025-02-01T04:30:00Z'
+            example: '2026-12-01T04:30:00Z'
             format: date-time
           - type: 'null'
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
         archived_at:
           anyOf:
           - type: string
-            example: '2025-02-01T04:30:00Z'
+            example: '2026-12-01T04:30:00Z'
             format: date-time
           - type: 'null'
-          example: '2025-02-01T04:30:00Z'
+          example: '2026-12-01T04:30:00Z'
       required:
       - id
       - house_id
@@ -2949,6 +3679,438 @@ components:
       type: object
       additionalProperties: false
       properties: {}
+    Access:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 1
+          title: Email
+        role:
+          type: string
+          enum:
+          - representative
+          - specialist
+          title: Role
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - role
+      title: Access
+    Address:
+      properties:
+        address:
+          type: string
+          maxLength: 250
+          minLength: 1
+          title: Address
+      additionalProperties: false
+      type: object
+      required:
+      - address
+      title: Address
+    Batch:
+      properties:
+        kind:
+          type: string
+          enum:
+          - accounts
+          - charges
+          title: Kind
+        commit:
+          type: boolean
+          title: Commit
+        rows:
+          items:
+            items:
+              $ref: '#/components/schemas/Cell'
+            type: array
+            maxItems: 4
+            minItems: 2
+          type: array
+          maxItems: 1000
+          minItems: 1
+          title: Rows
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - commit
+      - rows
+      title: Batch
+    Building:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        organization_id:
+          type: string
+          format: uuid
+          title: Organization Id
+        address:
+          type: string
+          title: Address
+        accounts:
+          type: integer
+          title: Accounts
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - organization_id
+      - address
+      - accounts
+      title: Building
+    Cell:
+      type: string
+      maxLength: 150
+    Company:
+      properties:
+        phone:
+          $ref: '#/components/schemas/Short'
+        email:
+          $ref: '#/components/schemas/Short'
+        office:
+          $ref: '#/components/schemas/Short'
+        hours:
+          $ref: '#/components/schemas/Short'
+        details:
+          $ref: '#/components/schemas/Short'
+        site:
+          $ref: '#/components/schemas/Short'
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+        name:
+          type: string
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      - email
+      - office
+      - hours
+      - details
+      - site
+      - description
+      - name
+      title: Company
+    Contact:
+      properties:
+        phone:
+          $ref: '#/components/schemas/Short'
+        email:
+          $ref: '#/components/schemas/Short'
+        office:
+          $ref: '#/components/schemas/Short'
+        hours:
+          $ref: '#/components/schemas/Short'
+        details:
+          $ref: '#/components/schemas/Short'
+        site:
+          $ref: '#/components/schemas/Short'
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      - email
+      - office
+      - hours
+      - details
+      - site
+      - description
+      title: Contact
+    Event:
+      properties:
+        event_key:
+          type: string
+          title: Event Key
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        target:
+          type: string
+          format: uuid
+          title: Target
+        kind:
+          type: string
+          enum:
+          - bill
+          - attempt
+          - report
+          - news
+          - inquiry
+          title: Kind
+        title:
+          type: string
+          title: Title
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        seen:
+          type: boolean
+          title: Seen
+      additionalProperties: false
+      type: object
+      required:
+      - event_key
+      - account_id
+      - target
+      - kind
+      - title
+      - created_at
+      - seen
+      title: Event
+    Inquiries:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Inquiry'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: Inquiries
+    Inquiry:
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Body
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        unit:
+          type: string
+          title: Unit
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reply:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reply
+        answered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Answered At
+      additionalProperties: false
+      type: object
+      required:
+      - body
+      - id
+      - number
+      - unit
+      - created_at
+      - reply
+      - answered_at
+      title: Inquiry
+    Message:
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Body
+      additionalProperties: false
+      type: object
+      required:
+      - body
+      title: Message
+    Organization:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        tariff:
+          type: integer
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - name
+      - tariff
+      - enabled
+      title: Organization
+    OrganizationInput:
+      properties:
+        tariff:
+          type: integer
+          maximum: 100000.0
+          minimum: 0.0
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+        name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - tariff
+      - enabled
+      - name
+      title: OrganizationInput
+    Platform:
+      properties:
+        companies:
+          items:
+            $ref: '#/components/schemas/Organization'
+          type: array
+          title: Companies
+        buildings:
+          items:
+            $ref: '#/components/schemas/Building'
+          type: array
+          title: Buildings
+        staff:
+          items:
+            $ref: '#/components/schemas/Staff'
+          type: array
+          title: Staff
+      additionalProperties: false
+      type: object
+      required:
+      - companies
+      - buildings
+      - staff
+      title: Platform
+    Portal:
+      properties:
+        operator:
+          type: boolean
+          title: Operator
+        events:
+          items:
+            $ref: '#/components/schemas/Event'
+          type: array
+          title: Events
+      additionalProperties: false
+      type: object
+      required:
+      - operator
+      - events
+      title: Portal
+    Preview:
+      properties:
+        count:
+          type: integer
+          title: Count
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      additionalProperties: false
+      type: object
+      required:
+      - count
+      - errors
+      title: Preview
+    Saved:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      title: Saved
+    Seen:
+      properties:
+        keys:
+          items:
+            type: string
+            maxLength: 60
+          type: array
+          maxItems: 500
+          minItems: 1
+          title: Keys
+      additionalProperties: false
+      type: object
+      required:
+      - keys
+      title: Seen
+    Short:
+      type: string
+      maxLength: 250
+    Staff:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        house_id:
+          type: string
+          format: uuid
+          title: House Id
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          enum:
+          - representative
+          - specialist
+          title: Role
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - house_id
+      - email
+      - role
+      title: Staff
+    Subscription:
+      properties:
+        tariff:
+          type: integer
+          maximum: 100000.0
+          minimum: 0.0
+          title: Tariff
+        enabled:
+          type: boolean
+          title: Enabled
+      additionalProperties: false
+      type: object
+      required:
+      - tariff
+      - enabled
+      title: Subscription
   headers:
     RequestId:
       schema:
@@ -2964,7 +4126,7 @@ components:
         example: /v1/charges/10000000-0000-4000-8000-000000000001
   responses:
     Error400:
-      description: Некорректный JSON
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -2980,7 +4142,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error401:
-      description: Требуется действующий сеанс
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3000,7 +4162,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error403:
-      description: Действие запрещено
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3016,7 +4178,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error404:
-      description: Ресурс недоступен
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3032,7 +4194,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error409:
-      description: Конфликт состояния
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3048,7 +4210,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error412:
-      description: Версия черновика устарела
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3064,7 +4226,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error422:
-      description: Ошибка входных данных
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3080,7 +4242,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error428:
-      description: Нужен If-Match
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3096,7 +4258,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error429:
-      description: Слишком много попыток
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3117,7 +4279,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error500:
-      description: Внутренняя ошибка
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'
@@ -3133,7 +4295,7 @@ components:
             instance: urn:hms:request:example
             request_id: example
     Error503:
-      description: Сервис временно недоступен
+      description: FR-11. Представитель загружает accounts, специалист загружает charges. Для предпросмотра передайте commit=false. При commit=true пакет записывается только при пустом errors. Суммы услуг передаются в рублях.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/RequestId'

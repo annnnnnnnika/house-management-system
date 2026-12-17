@@ -168,6 +168,84 @@ export const AnnouncementPage = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const Event = z.object({
+  event_key: z.string(),
+  account_id: z.uuid(),
+  target: z.uuid(),
+  kind: z.enum(["bill","attempt","report","news","inquiry"]),
+  title: z.string(),
+  created_at: z.iso.datetime({ offset: true }),
+  seen: z.boolean()
+})
+
+export const Portal = z.object({
+  operator: z.boolean(),
+  events: z.array(Event)
+})
+
+export const Saved = z.object({
+  id: z.uuid()
+})
+
+export const Inquiry = z.object({
+  body: z.string().min(1).max(2000),
+  id: z.uuid(),
+  number: z.string(),
+  unit: z.string(),
+  created_at: z.iso.datetime({ offset: true }),
+  reply: z.union([z.string(), z.null()]),
+  answered_at: z.union([z.iso.datetime({ offset: true }), z.null()])
+})
+
+export const Inquiries = z.object({
+  items: z.array(Inquiry)
+})
+
+export const Short = z.string().max(250)
+
+export const Company = z.object({
+  phone: Short,
+  email: Short,
+  office: Short,
+  hours: Short,
+  details: Short,
+  site: Short,
+  description: z.string().max(1000),
+  name: z.string()
+})
+
+export const Organization = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  tariff: z.int(),
+  enabled: z.boolean()
+})
+
+export const Building = z.object({
+  id: z.uuid(),
+  organization_id: z.uuid(),
+  address: z.string(),
+  accounts: z.int()
+})
+
+export const Staff = z.object({
+  id: z.uuid(),
+  house_id: z.uuid(),
+  email: z.string(),
+  role: z.enum(["representative","specialist"])
+})
+
+export const Platform = z.object({
+  companies: z.array(Organization),
+  buildings: z.array(Building),
+  staff: z.array(Staff)
+})
+
+export const Preview = z.object({
+  count: z.int(),
+  errors: z.array(z.string())
+})
+
 export const FieldError = z.object({
   field: z.string(),
   code: z.string()

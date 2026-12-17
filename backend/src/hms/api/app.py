@@ -13,6 +13,8 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from hms.api.contract import load_contract
 from hms.api.errors import add_handlers, problem
+from hms.api.management import router as management_router
+from hms.api.portal import router as portal_router
 from hms.api.routes import router
 from hms.api.runtime import runtime_for
 from hms.config import Settings
@@ -60,6 +62,8 @@ def create_app(
     app.state.runtime = runtime_for(engine, settings)
     add_handlers(app)
     app.include_router(router)
+    app.include_router(management_router)
+    app.include_router(portal_router)
 
     @app.middleware("http")
     async def record_request(request: Request, call_next: RequestResponseEndpoint) -> Response:

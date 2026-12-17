@@ -80,7 +80,11 @@ export function createSession(clearCache: () => void) {
 
   function refresh(expected: string | null) {
     check(expected)
-    if (expected?.startsWith("out:")) throw new SessionError("Требуется вход")
+    if (expected?.startsWith("out:")) {
+      const error = new SessionError("Требуется вход")
+      error.status = 401
+      throw error
+    }
     if (!refreshing) {
       const job = exclusive(async () => {
         check(expected)
@@ -88,7 +92,7 @@ export function createSession(clearCache: () => void) {
           access = await authenticate("refresh")
           return access
         } catch (error) {
-          if (error instanceof SessionError && error.status === 401) reset(generation)
+          if (error instanceof SessionError && error.status === 401 && access) reset(generation)
           throw error
         }
       }).finally(() => {
